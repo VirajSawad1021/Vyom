@@ -13,3 +13,7 @@ npm install
 npm run dev      # http://localhost:3400 is the home page, /shop is the app
 npm test
 ```
+
+## Footage
+
+All from Mixkit, each clip marked "Mixkit Stock Video Free License" on its own page: 40225, 34500, 40213, 40226, 40211, 51012, 1384, 42131, 42137, 39930, 4136, 50998, 41160, 18263, 51102, 26108, 4396, 4695. `scripts/make_film.py` cuts them into the files in `public/film`.
