@@ -4,12 +4,13 @@ import { BACKEND } from "@/lib/edition";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tell } from "@/lib/ask";
 import { change, dayOf, length, range, slice, type Span } from "@/lib/board";
-import { findings, measures, show, worth, type Finding, type Table, type View } from "@/lib/data";
+import { findings, measures, show, worth, type Finding, type Kind, type Table, type View } from "@/lib/data";
 import { addDays } from "@/lib/engine";
 import { count, date } from "@/lib/format";
 import { SHOPS, shopCsv } from "@/lib/shops";
-import { SplitChart } from "./Chart";
+import { fits } from "@/lib/charts";
 import { Daily } from "./Daily";
+import { Card, Graph, Ways } from "./Graphs";
 import { Icon } from "./icons";
 import { useShop } from "./store";
 import { cx, save } from "./ui";
@@ -53,7 +54,7 @@ const Chip = ({ label, children, off }: { label: string; children: React.ReactNo
 
 const ANY: Record<string, string> = {};
 function Board({ t }: { t: Table }) {
-  const { view, setView, span, setSpan, look, landed, home, space, setSigning } = useShop(), top = useRef<HTMLDivElement>(null), pairs = useRef<HTMLElement>(null), [color, setColor] = useState("");
+  const { view, setView, span, setSpan, look, landed, home, space, setSigning } = useShop(), top = useRef<HTMLDivElement>(null), pairs = useRef<HTMLElement>(null), [color, setColor] = useState(""), [way, setWay] = useState<{ v: View; k: Kind } | null>(null), [side, setSide] = useState("");
   const found = useMemo(() => findings(t), [t]), all = useMemo(() => measures(t), [t]), whole = useMemo(() => range(t), [t]), day = dayOf(t);
   const v = view!, only = v.only ?? ANY, picked = Object.entries(only), m = all.find((x) => x.key === v.measure)!, clash = (n: string, x = m) => x.how === "share" && x.column === n;
   // Newest view asked for by the chat or a finding: bring the picture it is about into sight.
@@ -72,7 +73,9 @@ function Board({ t }: { t: Table }) {
   // Each picture leaves out its own filter, so the pressed bar can still be compared with its neighbours.
   const but = (...n: (string | undefined)[]) => slice(t, span, only, n), has = (n: string) => dims.some((d) => d.name === n), week = has("Day of the week") && has("Time of day");
   const tiles = [...dims.filter((d) => !d.made), ...dims.filter((d) => d.made && !(week && d.name !== "Month"))].slice(0, 6);
-  const by = v.by === day ? dims.find((d) => !d.made)?.name ?? dims[0].name : v.by, and = v.by === day ? undefined : v.and, pair: View = { measure: v.measure, by, ...(and ? { and } : {}) }, cut = but(by, and), at = found.find((f) => same(f.view, { ...pair, only: v.only })), word = low(m.name), adds = m.how === "sum" || m.how === "count";
+  const by = v.by === day ? dims.find((d) => !d.made)?.name ?? dims[0].name : v.by, and = v.by === day ? undefined : v.and, pair: View = { measure: v.measure, by, ...(and ? { and } : {}) }, cut = but(by, and), at = found.find((f) => same(f.view, { ...pair, only: v.only })), whole2 = { measure: v.measure, by: day ?? "", ...(picked.length ? { only } : {}), as: way?.v === v ? way.k : v.by === day ? v.as : undefined }, word = low(m.name), adds = m.how === "sum" || m.how === "count";
+  // Pictures of what is moving, for the side that was chosen.
+  const lead = dims.find((d) => d.name === side)?.name ?? dims.find((d) => !d.made)?.name ?? dims[0].name, lane: View = { measure: v.measure, by: lead }, mine = but(lead), can = here.rows.length ? fits(mine, lane) : [], moving = (["river", "change", "race", "bubbles"] as const).filter((k) => can.includes(k)), NAMES = { river: `${m.name} as a river`, change: "What changed", race: "The race so far", bubbles: "Big, small, and out of line" };
   return (
     <div ref={top} className="mx-auto max-w-[1180px] px-4 pb-16 md:px-8">
       <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center gap-2 px-4 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-b before:from-[#eaf1ff] before:from-80% before:to-[#eaf1ff]/0 pb-4 pt-3 md:-mx-8 md:px-8">
@@ -88,8 +91,9 @@ function Board({ t }: { t: Table }) {
           {moved && shift !== null && <p className="text-[15px] leading-[21px] text-dim md:text-right"><b className="num block text-[20px] font-semibold leading-[26px] text-ink">{shift > 0 ? "+" : shift < 0 ? "−" : ""}{m.how === "share" ? count(Math.round(Math.abs(shift) * 100), "point") : pct(Math.abs(shift))}</b>{span ? `against the ${moved.days === 1 ? "day" : `${moved.days} days`} before` : "last 7 days, against the 7 before"}</p>}
         </div>
         {whole && days > 1 && here.rows.length > 0 && <div className="mt-6">
-          <Daily table={t} measure={v.measure} only={only} span={span} color={adds && has(color) ? color : ""} pick={setSpan} />
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-dim">{adds && <label className="flex items-center gap-2">Colour by<select className="pick !h-8 !text-[14px]" value={has(color) ? color : ""} onChange={(e) => setColor(e.target.value)}><option value="">nothing</option>{dims.filter((d) => d.name !== "Month" && d.name !== "Day of the week").map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label>}<span>Drag across the days to look closer.</span></div>
+          <div className="mb-2 flex justify-end"><Ways table={t} view={whole2} set={(k) => setWay({ v, k })} className="bg-white" /></div>
+          {whole2.as === "calendar" ? <Graph table={t} view={whole2} pickDay={setSpan} /> : <Daily table={t} measure={v.measure} only={only} span={span} color={adds && has(color) ? color : ""} pick={setSpan} />}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-dim">{adds && whole2.as !== "calendar" && <label className="flex items-center gap-2">Colour by<select className="pick !h-8 !text-[14px]" value={has(color) ? color : ""} onChange={(e) => setColor(e.target.value)}><option value="">nothing</option>{dims.filter((d) => d.name !== "Month" && d.name !== "Day of the week").map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label>}<span>{whole2.as === "calendar" ? "Press a day to look only at that." : "Drag across the days to look closer."}</span></div>
         </div>}
         {!here.rows.length && <p className="mt-8 rounded-[16px] bg-wash px-5 py-8 text-center text-[16px] text-dim">No {t.what} match all of that. Take one of the filters off.</p>}
       </section>
@@ -100,11 +104,17 @@ function Board({ t }: { t: Table }) {
           : <p className="text-[15px] leading-[22px] text-dim">Nothing is far enough from the rest to be sure it isn&rsquo;t chance. The pictures below are still yours to explore.</p>}
       </section>
 
+      {moving.length > 0 && <section className="mt-12">
+        <Title note="Every chart can be drawn another way with the small buttons.">How it is moving</Title>
+        <label className="mb-4 flex items-center gap-2 text-[16px] text-dim">{m.name} by<select className="pick !h-9 !text-[15px]" value={lead} onChange={(e) => setSide(e.target.value)}>{dims.map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label>
+        <div className="grid gap-4 @min-[760px]:grid-cols-2">{moving.map((k, i) => <div key={`${k} ${lead} ${v.measure}`} className={cx("min-w-0", (k === "river" || (i === moving.length - 1 && (moving.length - (moving[0] === "river" ? 1 : 0)) % 2 === 1)) && "@min-[760px]:col-span-2")}><Card title={NAMES[k]} first={k} table={mine} view={lane} pick={filter} mark={only[lead]} /></div>)}</div>
+      </section>}
+
       {here.rows.length > 0 && <section className="mt-12">
-        <Title note="Press a bar to look only at that. Every picture follows.">{m.name} from every side</Title>
-        <div className="grid gap-x-10 gap-y-9 @min-[760px]:grid-cols-2">
-          {tiles.map((d) => <div key={d.name} className="min-w-0 border-t border-line pt-4"><h3 className="mb-2 text-[16px] font-semibold">{d.name}</h3><SplitChart table={but(d.name)} view={{ measure: v.measure, by: d.name }} pick={filter} mark={only[d.name]} max={6} /></div>)}
-          {week && <div className="min-w-0 border-t border-line pt-4"><h3 className="mb-2 text-[16px] font-semibold">Day and time</h3><SplitChart table={here} view={{ measure: v.measure, by: "Day of the week", and: "Time of day" }} /></div>}
+        <Title note="Press any part to look only at that. Every picture follows.">{m.name} from every side</Title>
+        <div className="grid gap-4 @min-[760px]:grid-cols-2">
+          {tiles.map((d) => <Card key={`${d.name} ${v.measure}`} title={d.name} table={but(d.name)} view={{ measure: v.measure, by: d.name }} pick={filter} mark={only[d.name]} max={6} />)}
+          {week && <div className={cx("min-w-0", tiles.length % 2 === 0 && "@min-[760px]:col-span-2")}><Card title="Day and time" table={here} view={{ measure: v.measure, by: "Day of the week", and: "Time of day" }} /></div>}
         </div>
       </section>}
 
@@ -112,7 +122,7 @@ function Board({ t }: { t: Table }) {
         <Title>Put two sides together</Title>
         <div className="flex flex-wrap items-center gap-2 text-[16px] text-dim">{m.name} by<select aria-label="Split by" className="pick !h-9 !bg-white !text-[15px]" value={by} onChange={(e) => go({ by: e.target.value, and: and === e.target.value ? undefined : and })}>{dims.map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select>and<select aria-label="And by" className="pick !h-9 !bg-white !text-[15px]" value={and ?? ""} onChange={(e) => go({ by, and: e.target.value || undefined })}><option value="">nothing else</option>{dims.filter((d) => d.name !== by).map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></div>
         {cut.rows.length > 0 && <><p className="mt-5 max-w-[60ch] text-[clamp(18px,1.6vw,22px)] font-semibold leading-[1.35] tracking-[-0.01em]" aria-live="polite">{at && !span ? at.said : tell(cut, pair)}</p>
-          <div className="mt-5"><SplitChart key={`${by} ${and}`} table={cut} view={pair} max={8} mark={at?.here.name ?? only[by]} big /></div></>}
+          <div className="mt-5"><Ways table={cut} view={{ ...pair, as: v.as }} set={(as) => go({ by, and, as })} className="mb-4 w-fit bg-white" /><Graph key={`${by} ${and}`} table={cut} view={{ ...pair, as: v.as }} pick={filter} max={8} mark={at?.here.name ?? only[by]} big /></div></>}
       </section>
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-[15px] leading-[21px]">

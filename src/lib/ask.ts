@@ -1,4 +1,5 @@
-import { cross, findings, groupsOf, measures, show, split, worth, type Measure, type Part, type Table, type View } from "./data.ts";
+import { cross, findings, groupsOf, measures, show, split, worth, type Kind, type Measure, type Part, type Table, type View } from "./data.ts";
+import { changes, fits, KINDS, stretch } from "./charts.ts";
 import { ahead as coming } from "./ahead.ts";
 import { daily, dayOf, length, range, slice } from "./board.ts";
 import { date, weekday } from "./format.ts";
@@ -13,7 +14,7 @@ const long = (t: Table) => { const s = range(t); return !!s && length(s) >= 28; 
 export function questions(t: Table): string[] {
   const g = groupsOf(t).filter((c) => c.kind === "group" && !c.made), bad = measures(t).find((m) => m.how === "share"), sum = measures(t).find((m) => m.how === "sum"), has = (n: string) => t.columns.some((c) => c.name === n);
   const d = g.filter((c) => c.name !== bad?.column), pair = d.slice(1).find((c) => !t.rows.every((r, _, l) => l.find((x) => x[d[0].name] === r[d[0].name])![c.name] === r[c.name]));
-  return ["What stands out?", ...(d[0] ? [`Which ${low(d[0].name)} brings the most ${sum ? low(sum.name) : t.what}?`] : []), ...(bad ? [`When is ${low(bad.values![0])} most common?`] : []), ...(has(DAY) ? ["Which day is the busiest?"] : []), ...(pair ? [`Compare ${low(d[0].name)} and ${low(pair.name)}`] : []), ...(long(t) ? ["What will next week look like?"] : [])];
+  return ["What stands out?", ...(d[0] ? [`Which ${low(d[0].name)} brings the most ${sum ? low(sum.name) : t.what}?`] : []), ...(bad ? [`When is ${low(bad.values![0])} most common?`] : []), ...(has(DAY) ? ["Which day is the busiest?"] : []), ...(pair ? [`Compare ${low(d[0].name)} and ${low(pair.name)}`] : []), ...(long(t) ? ["What will next week look like?", "What changed lately?", ...(d[0] ? [`Show ${sum ? low(sum.name) : t.what} by ${low(d[0].name)} as a race`] : [])] : [])];
 }
 const nice = (n: string) => (/^\d{4}-\d{2}-\d{2}$/.test(n) ? date(n) : n);
 /** One plain line about a view. */
@@ -29,9 +30,13 @@ export function tell(t: Table, v: View, least = false): string {
   return `${lead}${nice(l[0].name)} ${best}: ${line(l[0], total)}.${l[1] ? ` Next ${l[2] ? "are" : "is"} ${l.slice(1, 3).map((p) => `${nice(p.name)}, ${line(p, total)}`).join("; ")}.` : ""}`;
 }
 
+/** Words that ask for a chart. */
+const DRAW: [RegExp, Kind][] = [[/\b(pie|donut|doughnut|ring)\b/i, "ring"], [/\b(tree ?map|tiles?)\b/i, "tiles"], [/\b(petals?|rose|radar|polar)\b/i, "petals"], [/\b(river|stream|area chart|area graph)\b/i, "river"], [/\b(bubbles?|scatter)\b/i, "bubbles"], [/\b(waterfall|changed|changes)\b/i, "change"], [/\brac(e|ing)\b/i, "race"], [/\bcalendar\b/i, "calendar"], [/\b(heat ?map|grid)\b/i, "grid"], [/\b(line chart|line graph|day by day)\b/i, "days"], [/\bbars?( chart| graph)?\b/i, "bars"]];
+
 /** Turns a question about any table into a split of its columns. Written rules, not a language model. Null means it did not understand. */
 export function askData(t: Table, q: string): Answer | null {
-  const w = words(q), s = w.map(stem), has = (...x: string[]) => x.some((y) => w.includes(y) || s.includes(y)), all = measures(t), groups = groupsOf(t), next = (x: string) => questions(t).filter((y) => y !== x).slice(0, 3);
+  const drawn = DRAW.find(([x]) => x.test(q)), ask = drawn ? q.replace(drawn[0], " ").replace(/\b(chart|graph|plot)\b/gi, " ") : q;
+  const w = words(ask), s = w.map(stem), has = (...x: string[]) => x.some((y) => w.includes(y) || s.includes(y)), all = measures(t), groups = groupsOf(t), next = (x: string) => questions(t).filter((y) => y !== x).slice(0, 3);
   const steps: Step[] = [{ doing: "Read the columns", tool: "describe_data", found: `${t.rows.length.toLocaleString("en-IN")} ${t.what}, with ${groups.length} ways to split them.` }];
   const only: Record<string, string> = {}, bad = all.find((m) => m.how === "share");
   // Names that appear in the data itself: a dish, a customer, a day.
@@ -53,7 +58,7 @@ export function askData(t: Table, q: string): Answer | null {
   const least = has("least", "lowest", "worst", "fewest", "slowest", "quietest", "smallest") && !has("slowest");
   const told = (...k: RegExp[]) => all.find((m) => k.some((x) => x.test(m.name)));
   let m: Measure | undefined;
-  if (bad && (has("cancel", "cancelled", "cancellation", "return", "returned", "lose", "losing", "lost", "miss", "missed", "refund", "waste", "show", "back") || bad.values!.some((v) => words(v).some((x) => x.length > 3 && s.includes(stem(x)))))) m = bad;
+  if (bad && (has("cancel", "cancelled", "cancellation", "return", "returned", "lose", "losing", "lost", "miss", "missed", "refund", "waste", "back") || /no.?shows?\b/i.test(q) || bad.values!.some((v) => words(v).some((x) => x.length > 3 && s.includes(stem(x)))))) m = bad;
   else if (has("average", "typical", "each")) m = all.find((x) => x.how === "average" && words(x.column!).some((y) => s.includes(stem(y)))) ?? all.find((x) => x.how === "average");
   else if (has("many", "number", "busiest", "quietest", "popular", "often", "count", "busy")) m = all.find((x) => x.how === "count");
   else if (has("profit", "earn", "earning", "margin", "profitable")) m = told(/^profit|^earn|^margin/i);
@@ -69,7 +74,7 @@ export function askData(t: Table, q: string): Answer | null {
     if (wide) return { steps, say: "Nothing stands out clearly. No group is far enough from the rest to be sure it isn't chance.", next: next(q) };
   }
   const ahead = has("forecast", "predict", "prediction", "tomorrow", "expect", "upcoming") || (has("next") && has("week", "days", "month"));
-  if (!m && !by.length && !Object.keys(only).length && !ahead) return null;
+  if (!m && !by.length && !Object.keys(only).length && !ahead && !drawn) return null;
   m ??= all[0];
   if (Object.keys(only).length) steps.push({ doing: `Keep only ${Object.values(only).join(" and ")}`, tool: null, found: `${t.rows.filter((r) => Object.entries(only).every(([c, v]) => r[c] === v)).length.toLocaleString("en-IN")} ${t.what} left.` });
   if (ahead) {
@@ -81,6 +86,18 @@ export function askData(t: Table, q: string): Answer | null {
     steps.push(got.simple === undefined ? { doing: "Test the weekly pattern on the last two weeks", tool: null, found: `Off by ${Math.round(got.miss * 100)}% a day. Repeating last week would be off by ${Math.round(got.repeat * 100)}%.` } : { doing: "Let two ways of forecasting compete on earlier weeks", tool: null, found: `The one that learned from your past sales won. On the last two weeks it was off by ${Math.round(got.miss * 100)}% a day, and the weekly pattern by ${Math.round(got.simple * 100)}%.` });
     return { steps, view: { measure: m.key, by: dayOf(t)!, ...(name ? { only } : {}) }, say: `${name ? `${name}: a` : "A"}bout ${show(t, m, Math.round(sum))} ${m.how === "count" ? "" : `of ${low(m.name)} `}in the seven days after ${date(span.to)}. ${weekday(best.day)} should be the busiest, with about ${show(t, m, Math.round(best.value))}. On the last two weeks this was off by ${Math.round(got.miss * 100)}% a day.`, next: next(q) };
   }
+  const own = groups.find((c) => c.kind === "group" && !c.made && c.name !== m!.column)?.name ?? groups[0].name;
+  if (drawn?.[1] === "change" && m.how !== "average" && m.how !== "share" && stretch(t)) {
+    const cut = slice(t, null, only), view: View = { measure: m.key, by: by.find((n) => n !== dayOf(t)) ?? own, ...(Object.keys(only).length ? { only } : {}), as: "change" };
+    if (stretch(cut)) {
+      const c = changes(cut, view), up = c.rows[0], down = [...c.rows].filter((r) => r.name !== "Others").sort((a, b) => a.now - a.before - (b.now - b.before))[0], gap = c.now - c.before, line = (r: typeof up) => `${r.name} by ${show(t, m!, Math.abs(r.now - r.before))}`;
+      steps.push({ doing: `Compare the last ${c.days} days with the ${c.days} before`, tool: "split_data", found: `${c.rows.length} groups compared.` });
+      return { steps, view, say: `Over the last ${c.days} days, ${low(m.name)} went from ${show(t, m, c.before)} to ${show(t, m, c.now)}${c.before ? `, ${gap >= 0 ? "up" : "down"} ${Math.round(Math.abs(gap / c.before) * 100)}%` : ""}.${up.now > up.before ? ` ${line(up)} grew the most.`.replace(/ by (.*) grew the most/, " grew the most, by $1") : ""}${down && down.now < down.before ? ` ${line(down)} fell the most.`.replace(/ by (.*) fell the most/, " fell the most, by $1") : ""}`, next: next(q) };
+    }
+  }
+  if (!by.length && (drawn?.[1] === "calendar" || drawn?.[1] === "days") && when) by = [when.name];
+  if (!by.length && drawn?.[1] === "petals" && groups.some((c) => c.name === DAY)) by = [DAY];
+  if (drawn && !by.length) by = [own];
   if (!by.length) {
     // Asked about one thing only: compare it with its neighbours.
     const [c, v] = Object.entries(only)[0] ?? [];
@@ -91,9 +108,12 @@ export function askData(t: Table, q: string): Answer | null {
       steps.push({ doing: `Work out ${low(m.name)}`, tool: "split_data", found: `${show(t, m, a)} for ${v}.` });
       return { steps, view, say: `${Object.values(only).join(", ")}: ${show(t, m, a)} for ${low(m.name)}. ${m.how === "sum" || m.how === "count" ? `That is ${Math.round((a / (a + b || 1)) * 100)}% of the total.` : `Everything else is ${show(t, m, b)}.`}`, next: next(q) };
     }
-    by = [groups.find((c) => c.kind === "group" && !c.made && c.name !== m!.column)?.name ?? groups[0].name];
+    by = [own];
   }
   const view: View = { measure: m.key, by: by[0], ...(by[1] ? { and: by[1] } : {}), ...(Object.keys(only).length ? { only } : {}) }, said = tell(t, view, least);
   steps.push({ doing: `Split ${low(m.name)} by ${by.slice(0, 2).map(low).join(" and ")}`, tool: "split_data", found: by[1] ? "Every combination compared." : `${split(t, view).length} groups compared.` });
-  return { steps, say: said, view, next: next(q) };
+  if (!drawn) return { steps, say: said, view, next: next(q) };
+  const cut = slice(t, null, only), can = fits(cut, view), name = (k: Kind) => KINDS.find((x) => x.id === k)!.name.toLowerCase();
+  if (can.includes(drawn[1])) return { steps, say: said, view: { ...view, as: drawn[1] }, next: next(q) };
+  return { steps, say: `${said} A ${name(drawn[1])} chart can't show that fairly, so I drew it as ${name(can[0])}.`, view: { ...view, as: can[0] }, next: next(q) };
 }

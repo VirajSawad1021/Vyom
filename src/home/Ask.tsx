@@ -9,7 +9,7 @@ import { SHOPS, shopTable, type ShopId } from "@/lib/shops";
 import { changed } from "@/lib/tools";
 import { Steps } from "@/office/Answer";
 import { Icon } from "@/office/icons";
-import { SplitChart } from "@/office/Chart";
+import { Graph } from "@/office/Graphs";
 import { CashChart } from "@/office/money";
 import { Thumb } from "@/office/Thumb";
 import { Count, cx } from "@/office/ui";
@@ -54,7 +54,7 @@ export function Ask() {
             <p className="font-medium text-dim">Safe to spend</p><p className="text-[44px] font-semibold leading-[50px] tracking-[-0.024em] text-go"><Count value={now.left} /></p>
             <ul className="mt-4 flex min-h-[44px] flex-wrap gap-x-5 gap-y-2">{list.map((l) => <li key={l.product.sku} className="flex items-center gap-2.5"><Thumb sku={l.product.sku} size={40} /><span className="num text-[16px]"><b key={l.add} className="flash rounded-[4px] font-semibold">{l.add}</b> {l.product.name}</span></li>)}{!list.length && <li className="text-dim">Buy nothing today.</li>}</ul>
             <CashChart store={store} now={now} />
-            </> : <div key={`${shop} ${over ? q : ""}`} className="enter"><p className="font-medium text-dim">{table.name}</p><p className="mb-5 mt-1 text-[20px] font-semibold leading-[26px]">{over && view ? "This is where the answer comes from" : `${table.rows.length} ${table.what}`}</p><SplitChart table={table} view={over && view ? view : START[shop]} max={8} /></div>}
+            </> : <div key={`${shop} ${over ? q : ""}`} className="enter"><p className="font-medium text-dim">{table.name}</p><p className="mb-5 mt-1 text-[20px] font-semibold leading-[26px]">{over && view ? "This is where the answer comes from" : `${table.rows.length} ${table.what}`}</p><Graph table={table} view={over && view ? view : START[shop]} max={8} /></div>}
           </div>
         </div>
       </div>

@@ -8,7 +8,8 @@ export type Column = { name: string; kind: "group" | "number" | "date"; /** Work
 export type Row = Record<string, string | number | null>;
 export type Table = { name: string; /** What one row is, in the plural. */ what: string; columns: Column[]; rows: Row[]; /** Columns that only name a row, such as a bill number. */ left: string[]; currency: string; sample?: boolean; /** Set on a part of a table: what the whole of it can measure. */ known?: Measure[] };
 export type Measure = { key: string; name: string; how: "count" | "sum" | "average" | "share"; column?: string; values?: string[]; money?: boolean };
-export type View = { measure: string; by: string; and?: string; only?: Record<string, string> };
+export type Kind = "bars" | "ring" | "tiles" | "petals" | "river" | "bubbles" | "change" | "race" | "days" | "calendar" | "grid";
+export type View = { measure: string; by: string; and?: string; only?: Record<string, string>; /** The chart to draw it with. Without one, the best that fits. */ as?: Kind };
 export type Part = { name: string; value: number; n: number };
 export type Finding = { said: string; view: View; /** The place it is about, against the rest. */ here: Part; rest: Part; measure: Measure; kind: "lost" | "biggest" | "worth" | "thin" | "trend" };
 
