@@ -1,0 +1,124 @@
+"use client";
+
+import { BACKEND } from "@/lib/edition";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { tell } from "@/lib/ask";
+import { change, dayOf, length, range, slice, type Span } from "@/lib/board";
+import { findings, measures, show, worth, type Finding, type Table, type View } from "@/lib/data";
+import { addDays } from "@/lib/engine";
+import { count, date } from "@/lib/format";
+import { SHOPS, shopCsv } from "@/lib/shops";
+import { SplitChart } from "./Chart";
+import { Daily } from "./Daily";
+import { Icon } from "./icons";
+import { useShop } from "./store";
+import { cx, save } from "./ui";
+
+const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+/** The one number a finding is about. */
+const figure = (t: Table, f: Finding) => (f.kind === "biggest" ? pct(f.here.value / (f.here.value + f.rest.value || 1)) : f.kind === "thin" ? pct(f.here.value) : f.kind === "trend" ? `${f.here.value < f.rest.value ? "−" : "+"}${pct(Math.abs(f.here.value / (f.rest.value || 1) - 1))}` : show(t, f.measure, f.here.value));
+/** Who it is about, and what the number means, in as few words as will do. */
+const about = (t: Table, f: Finding): [string, string] => {
+  const m = low(f.measure.name), whole = f.measure.how === "count" ? t.what : m;
+  if (f.kind === "lost") return [f.here.name, `${m}, against ${show(t, f.measure, f.rest.value)} elsewhere`];
+  if (f.kind === "biggest") return [/^Top \d/.test(f.here.name) ? `${f.here.name} ${low(f.view.by)}s` : f.here.name, `of all ${whole}`];
+  if (f.kind === "thin") return [f.here.name, `of the ${m}, from ${pct(f.rest.value)} of the ${low(f.rest.name)}`];
+  if (f.kind === "trend") return [Object.values(f.view.only ?? {})[0] ?? "", `${t.what}, second half against the first`];
+  return [f.here.name, `each time, against ${show(t, f.measure, f.rest.value)} elsewhere`];
+};
+const same = (a: View, b: View) => JSON.stringify([a.measure, a.by, a.and, a.only ?? {}]) === JSON.stringify([b.measure, b.by, b.and, b.only ?? {}]);
+
+function Empty() {
+  const { openSample, home, busy } = useShop();
+  if (busy) return <p className="grid h-full place-items-center text-[18px] text-dim">Opening your file</p>;
+  return (
+    <div className="mx-auto flex min-h-full max-w-[640px] flex-col items-center justify-center px-5 py-10 text-center">
+      <h1 className="text-[clamp(32px,4vw,52px)] font-semibold leading-[1.05] tracking-[-0.02em]">{home ? `Let's look at ${home.user.shop}` : "Let's look at your business"}</h1>
+      <p className="mt-4 max-w-[44ch] text-[18px] leading-[26px] text-dim">Add a sales file from your till or a spreadsheet, saved as CSV. Vyom reads the columns itself, so there is nothing to set up.</p>
+      <label htmlFor="sales-file" className="mt-8 flex w-full cursor-pointer flex-col items-center gap-3 rounded-[20px] border-2 border-dashed border-[#9db3e6] bg-white/70 px-6 py-11 text-[17px] transition-colors hover:border-go hover:bg-white"><span className="grid h-13 w-13 place-items-center rounded-full bg-go text-white"><Icon name="up" size={24} /></span><b className="font-semibold">Choose a file</b><span className="text-dim">or drop it anywhere here</span></label>
+      <p className="mt-7 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[16px]"><span className="text-dim">Or open a made-up one:</span>{SHOPS.map((s) => <button key={s.id} type="button" className="font-semibold text-go hover:underline" onClick={() => openSample(s.id)}>{s.kind}</button>)}</p>
+    </div>
+  );
+}
+
+/** The shop from every side at once. Press anything to look only at that; every picture follows. */
+export function Insights() {
+  const { data } = useShop();
+  return data ? <Board key={`${data.name} ${data.rows.length}`} t={data} /> : <Empty />;
+}
+
+const Title = ({ children, note }: { children: React.ReactNode; note?: string }) => <div className="mb-3 flex flex-wrap items-baseline gap-x-3"><h2 className="text-[20px] font-semibold leading-[26px] tracking-[-0.014em]">{children}</h2>{note && <p className="text-[14px] leading-[20px] text-dim">{note}</p>}</div>;
+const Chip = ({ label, children, off }: { label: string; children: React.ReactNode; off: () => void }) => <button type="button" aria-label={label} onClick={off} className="enter flex h-9 items-center gap-1.5 rounded-full bg-go pl-3.5 pr-2.5 text-[14px] font-semibold text-white hover:bg-go-2">{children}<Icon name="x" size={15} /></button>;
+
+const ANY: Record<string, string> = {};
+function Board({ t }: { t: Table }) {
+  const { view, setView, span, setSpan, look, landed, home, space, setSigning } = useShop(), top = useRef<HTMLDivElement>(null), pairs = useRef<HTMLElement>(null), [color, setColor] = useState("");
+  const found = useMemo(() => findings(t), [t]), all = useMemo(() => measures(t), [t]), whole = useMemo(() => range(t), [t]), day = dayOf(t);
+  const v = view!, only = v.only ?? ANY, picked = Object.entries(only), m = all.find((x) => x.key === v.measure)!, clash = (n: string, x = m) => x.how === "share" && x.column === n;
+  // Newest view asked for by the chat or a finding: bring the picture it is about into sight.
+  useEffect(() => { if (landed()) (view?.by === day ? top : pairs).current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [view, day, landed]);
+
+  const groups = t.columns.filter((c) => c.kind === "group"), dims = groups.filter((d) => !clash(d.name)), days = whole ? length(whole) : 0, shown = span ?? whole;
+  const go = (n: Partial<View>) => setView({ ...v, ...n });
+  const measure = (key: string) => {
+    // "Share cancelled" can't be split by whether it was cancelled.
+    const x = all.find((y) => y.key === key)!, ok = groups.filter((d) => !clash(d.name, x)).map((d) => d.name), by = ok.includes(v.by) || v.by === day ? v.by : ok.find((n) => n !== v.and)!;
+    setView({ measure: key, by, and: v.and && ok.includes(v.and) && v.and !== by ? v.and : undefined, only: Object.fromEntries(picked.filter(([n]) => ok.includes(n))) });
+  };
+  const filter = (value: string, by: string) => { const next = { ...only }; if (next[by] === value) delete next[by]; else next[by] = value; go({ only: next }); };
+  const here = slice(t, span, only), total = worth(here.rows, m), ends: Span | null = whole && (span ?? (days >= 14 ? { from: addDays(whole.to, -6), to: whole.to } : null)), moved = whole && ends ? change(slice(t, null, only), m, whole, ends) : null;
+  const shift = !moved ? null : m.how === "share" ? moved.now - moved.before : moved.before ? moved.now / moved.before - 1 : null, periods = [28, 14, 7].filter((n) => n < days), last = (n: number): Span => ({ from: addDays(whole!.to, 1 - n), to: whole!.to }), preset = !span ? 0 : periods.find((n) => last(n).from === span.from && span.to === whole!.to);
+  // Each picture leaves out its own filter, so the pressed bar can still be compared with its neighbours.
+  const but = (...n: (string | undefined)[]) => slice(t, span, only, n), has = (n: string) => dims.some((d) => d.name === n), week = has("Day of the week") && has("Time of day");
+  const tiles = [...dims.filter((d) => !d.made), ...dims.filter((d) => d.made && !(week && d.name !== "Month"))].slice(0, 6);
+  const by = v.by === day ? dims.find((d) => !d.made)?.name ?? dims[0].name : v.by, and = v.by === day ? undefined : v.and, pair: View = { measure: v.measure, by, ...(and ? { and } : {}) }, cut = but(by, and), at = found.find((f) => same(f.view, { ...pair, only: v.only })), word = low(m.name), adds = m.how === "sum" || m.how === "count";
+  return (
+    <div ref={top} className="mx-auto max-w-[1180px] px-4 pb-16 md:px-8">
+      <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center gap-2 px-4 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-b before:from-[#eaf1ff] before:from-80% before:to-[#eaf1ff]/0 pb-4 pt-3 md:-mx-8 md:px-8">
+        <select aria-label="What to show" className="pick !h-9 !bg-white !text-[15px]" value={v.measure} onChange={(e) => measure(e.target.value)}>{all.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</select>
+        {periods.length > 0 && <div role="group" aria-label="Which days" className="flex rounded-full bg-white p-0.5">{[0, ...periods].map((n) => <button key={n} type="button" aria-pressed={preset === n} onClick={() => setSpan(n ? last(n) : null)} className={cx("h-8 rounded-full px-3 text-[14px] font-semibold transition-colors", preset === n ? "bg-ink text-white" : "text-dim hover:text-ink")}>{n ? `${n} days` : "All"}</button>)}</div>}
+        {span && preset === undefined && <Chip label="Show all days" off={() => setSpan(null)}>{span.from === span.to ? date(span.from) : `${date(span.from)} to ${date(span.to)}`}</Chip>}
+        {picked.map(([c, x]) => <Chip key={c} label={`Stop looking only at ${x}`} off={() => filter(x, c)}>{x}</Chip>)}
+      </div>
+
+      <section className="mt-2">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <h1 aria-live="polite"><span className="num block text-[clamp(36px,4.4vw,58px)] font-semibold leading-none tracking-[-0.028em]">{show(t, m, total)}</span><span className="mt-2 block text-[16px] leading-[22px] text-dim">{m.how === "count" ? t.what : `${word}${m.how === "average" ? "" : ` ${m.how === "share" ? "of" : "from"} ${here.rows.length.toLocaleString("en-IN")} ${t.what}`}`}{shown && `, ${shown.from === shown.to ? date(shown.from) : `${date(shown.from)} to ${date(shown.to)}`}`}</span></h1>
+          {moved && shift !== null && <p className="text-[15px] leading-[21px] text-dim md:text-right"><b className="num block text-[20px] font-semibold leading-[26px] text-ink">{shift > 0 ? "+" : shift < 0 ? "−" : ""}{m.how === "share" ? count(Math.round(Math.abs(shift) * 100), "point") : pct(Math.abs(shift))}</b>{span ? `against the ${moved.days === 1 ? "day" : `${moved.days} days`} before` : "last 7 days, against the 7 before"}</p>}
+        </div>
+        {whole && days > 1 && here.rows.length > 0 && <div className="mt-6">
+          <Daily table={t} measure={v.measure} only={only} span={span} color={adds && has(color) ? color : ""} pick={setSpan} />
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-dim">{adds && <label className="flex items-center gap-2">Colour by<select className="pick !h-8 !text-[14px]" value={has(color) ? color : ""} onChange={(e) => setColor(e.target.value)}><option value="">nothing</option>{dims.filter((d) => d.name !== "Month" && d.name !== "Day of the week").map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label>}<span>Drag across the days to look closer.</span></div>
+        </div>}
+        {!here.rows.length && <p className="mt-8 rounded-[16px] bg-wash px-5 py-8 text-center text-[16px] text-dim">No {t.what} match all of that. Take one of the filters off.</p>}
+      </section>
+
+      <section className="mt-12">
+        <Title note={found.length ? `In all ${t.rows.length.toLocaleString("en-IN")} ${t.what}. These go together in the data, which doesn’t prove a cause.` : undefined}>What stands out</Title>
+        {found.length ? <ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">{found.slice(0, 4).map((f) => { const [who, what] = about(t, f); return <li key={f.said}><button type="button" title={f.said} onClick={() => look(f.view)} className="group flex h-full w-full flex-col rounded-[18px] bg-sky/70 p-4.5 text-left transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-sky"><span className="num text-[32px] font-semibold leading-[36px] tracking-[-0.024em] text-go">{figure(t, f)}</span><b className="mt-2 text-[16px] font-semibold leading-[21px]">{who}</b><span className="mt-0.5 text-[14px] leading-[20px] text-dim">{what}</span></button></li>; })}</ul>
+          : <p className="text-[15px] leading-[22px] text-dim">Nothing is far enough from the rest to be sure it isn&rsquo;t chance. The pictures below are still yours to explore.</p>}
+      </section>
+
+      {here.rows.length > 0 && <section className="mt-12">
+        <Title note="Press a bar to look only at that. Every picture follows.">{m.name} from every side</Title>
+        <div className="grid gap-x-10 gap-y-9 @min-[760px]:grid-cols-2">
+          {tiles.map((d) => <div key={d.name} className="min-w-0 border-t border-line pt-4"><h3 className="mb-2 text-[16px] font-semibold">{d.name}</h3><SplitChart table={but(d.name)} view={{ measure: v.measure, by: d.name }} pick={filter} mark={only[d.name]} max={6} /></div>)}
+          {week && <div className="min-w-0 border-t border-line pt-4"><h3 className="mb-2 text-[16px] font-semibold">Day and time</h3><SplitChart table={here} view={{ measure: v.measure, by: "Day of the week", and: "Time of day" }} /></div>}
+        </div>
+      </section>}
+
+      <section ref={pairs} className="mt-14 scroll-mt-16 rounded-[24px] bg-wash p-5 md:p-7">
+        <Title>Put two sides together</Title>
+        <div className="flex flex-wrap items-center gap-2 text-[16px] text-dim">{m.name} by<select aria-label="Split by" className="pick !h-9 !bg-white !text-[15px]" value={by} onChange={(e) => go({ by: e.target.value, and: and === e.target.value ? undefined : and })}>{dims.map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select>and<select aria-label="And by" className="pick !h-9 !bg-white !text-[15px]" value={and ?? ""} onChange={(e) => go({ by, and: e.target.value || undefined })}><option value="">nothing else</option>{dims.filter((d) => d.name !== by).map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></div>
+        {cut.rows.length > 0 && <><p className="mt-5 max-w-[60ch] text-[clamp(18px,1.6vw,22px)] font-semibold leading-[1.35] tracking-[-0.01em]" aria-live="polite">{at && !span ? at.said : tell(cut, pair)}</p>
+          <div className="mt-5"><SplitChart key={`${by} ${and}`} table={cut} view={pair} max={8} mark={at?.here.name ?? only[by]} big /></div></>}
+      </section>
+
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-[15px] leading-[21px]">
+        {!space.sample && !home && <p className="rounded-[14px] bg-warn-soft px-4 py-3">This file is only in this browser. {BACKEND && <button type="button" className="font-semibold underline underline-offset-3" onClick={() => setSigning("new")}>Save it to my account</button>}</p>}
+        {t.sample && <><p className="text-dim">{t.name} is a made-up business.</p><button type="button" className="flex items-center gap-1.5 font-semibold text-go hover:underline" onClick={() => save(`${t.name}.csv`, shopCsv(SHOPS.find((s) => s.name === t.name)!.id))}><Icon name="down" size={16} />Download this sample</button></>}
+      </div>
+    </div>
+  );
+}
