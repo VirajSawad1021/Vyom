@@ -12,7 +12,7 @@ import { Icon, Mark, type IconName } from "./icons";
 import { useShop } from "./store";
 import { cx, Sheet } from "./ui";
 
-const PLACES = [["/shop", "Insights"], ["/shop/cash", "Cash"], ["/shop/connect", "Connect AI"]] as const;
+const PLACES = [["/shop", "Insights"], ["/shop/dimensions", "Dimensions"], ["/shop/cash", "Cash"], ["/shop/connect", "Connect AI"]] as const;
 
 /** A button with a small panel under it. Escape, or a press anywhere else, closes it. */
 function Menu({ label, face, right, children }: { label: string; face: React.ReactNode; right?: boolean; children: (close: () => void) => React.ReactNode }) {
@@ -30,7 +30,7 @@ const Row = ({ icon, on, children, ...rest }: { icon?: IconName; on?: boolean } 
 /** Which shop is open: the owner's own files first, then the made-up ones. */
 function Switcher({ pick }: { pick: () => void }) {
   const { home, space, data, busy, openSample, openFile, openOwn, remove, rename } = useShop(), path = usePathname(), [naming, setNaming] = useState<FileInfo | null>(null);
-  const loose = !home && !space.sample && data, title = space.sample ? SHOPS.find((s) => s.id === space.sample)!.name : path !== "/shop" && home ? home.user.shop : data?.name ?? (busy ? "Opening" : home?.user.shop ?? "Your business");
+  const loose = !home && !space.sample && data, title = space.sample ? SHOPS.find((s) => s.id === space.sample)!.name : (path === "/shop/cash" || path === "/shop/connect") && home ? home.user.shop : data?.name ?? (busy ? "Opening" : home?.user.shop ?? "Your business");
   return (
     <>
       <Menu label={`${title}. Change what is open`} face={<span className="flex h-10 min-w-0 items-center gap-2 rounded-full pl-3 pr-2.5 text-[16px] font-semibold hover:bg-ink/6"><span className="truncate">{title}</span>{space.sample && <span className="shrink-0 font-medium text-warn">Sample</span>}<Icon name="fold" size={16} className="shrink-0 text-dim" /></span>}>{(close) => <>
@@ -71,7 +71,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <input ref={file} id="sales-file" type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" tabIndex={-1} aria-label="Your sales file" onChange={(e) => { void addFile(e.target.files?.[0]); e.target.value = ""; }} />
       <header className="relative z-40 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 pt-3 md:h-[72px] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-7 md:pt-0">
         <div className="flex min-w-0 items-center gap-1"><Link href="/" aria-label="Vyom home page" className="shrink-0 p-1.5"><Mark size={26} /></Link><Switcher pick={pick} /></div>
-        <nav aria-label="Main" className="row-start-2 mt-2.5 flex rounded-full bg-ink/6 p-1 max-md:col-span-2 md:row-start-auto md:mt-0">{PLACES.map(([to, name]) => <Link key={to} href={to} aria-current={path === to ? "page" : undefined} className={cx("grid h-9 flex-1 place-items-center whitespace-nowrap rounded-full px-5 text-[15px] font-semibold transition-colors", path === to ? "bg-white shadow-[0_1px_3px_rgb(11_23_56/.16)]" : "text-dim hover:text-ink")}>{name}</Link>)}</nav>
+        <nav aria-label="Main" className="row-start-2 mt-2.5 flex rounded-full bg-ink/6 p-1 max-md:col-span-2 md:row-start-auto md:mt-0">{PLACES.map(([to, name]) => <Link key={to} href={to} aria-current={path === to ? "page" : undefined} className={cx("grid h-9 flex-1 place-items-center whitespace-nowrap rounded-full px-2 text-[14px] md:px-5 md:text-[15px] font-semibold transition-colors", path === to ? "bg-white shadow-[0_1px_3px_rgb(11_23_56/.16)]" : "text-dim hover:text-ink")}>{name}</Link>)}</nav>
         <div className="col-start-2 row-start-1 flex justify-end md:col-start-3"><Account /></div>
       </header>
       <div className="flex min-h-0 flex-1 max-xl:flex-col"><main key={path} className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</main>{path !== "/shop/connect" && <Chat />}</div>

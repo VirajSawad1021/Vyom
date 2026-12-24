@@ -29,7 +29,7 @@ const about = (t: Table, f: Finding): [string, string] => {
 };
 const same = (a: View, b: View) => JSON.stringify([a.measure, a.by, a.and, a.only ?? {}]) === JSON.stringify([b.measure, b.by, b.and, b.only ?? {}]);
 
-function Empty() {
+export function Empty() {
   const { openSample, home, busy } = useShop();
   if (busy) return <p className="grid h-full place-items-center text-[18px] text-dim">Opening your file</p>;
   return (

@@ -113,7 +113,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
       if (/\.xlsx?$/i.test(f.name)) throw new Error("This is an Excel file. In Excel, choose Save as and pick CSV, then try again.");
       const d = { name: f.name.replace(/\.[^.]+$/, ""), csv: await f.text() }, t = readTable(d.csv, d.name);
       if (home) { const got = await keep(d); show({ file: got.id }, { ...t, name: got.name }); tell(`${got.name} is saved in your account.`); } else { draft.current = d; show({ file: null }, t); }
-      if (here.current !== "/shop") router.push("/shop");
+      if (here.current !== "/shop" && here.current !== "/shop/dimensions") router.push("/shop");
     } catch (e) { oops(e); }
   };
   const enter: Shop["enter"] = async (where, a) => {
