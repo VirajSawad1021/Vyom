@@ -11,4 +11,5 @@ Needs Node 22.13 or newer.
 ```
 npm install
 npm run dev      # http://localhost:3400
+npm test
 ```
