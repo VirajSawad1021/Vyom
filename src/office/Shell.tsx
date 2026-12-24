@@ -65,7 +65,7 @@ function Account() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { addFile, says, dismiss, signing } = useShop(), path = usePathname(), file = useRef<HTMLInputElement>(null), [over, setOver] = useState(false), pick = () => file.current!.click();
+  const { addFile, says, dismiss, signing, side } = useShop(), path = usePathname(), file = useRef<HTMLInputElement>(null), [over, setOver] = useState(false), pick = () => file.current!.click();
   return (
     <div className="office sky-top flex h-dvh flex-col overflow-hidden text-ink" onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); void addFile(e.dataTransfer.files[0]); }}>
       <input ref={file} id="sales-file" type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" tabIndex={-1} aria-label="Your sales file" onChange={(e) => { void addFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -74,10 +74,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Main" className="row-start-2 mt-2.5 flex rounded-full bg-ink/6 p-1 max-md:col-span-2 md:row-start-auto md:mt-0">{PLACES.map(([to, name]) => <Link key={to} href={to} aria-current={path === to ? "page" : undefined} className={cx("grid h-9 flex-1 place-items-center whitespace-nowrap rounded-full px-2 text-[14px] md:px-5 md:text-[15px] font-semibold transition-colors", path === to ? "bg-white shadow-[0_1px_3px_rgb(11_23_56/.16)]" : "text-dim hover:text-ink")}>{name}</Link>)}</nav>
         <div className="col-start-2 row-start-1 flex justify-end md:col-start-3"><Account /></div>
       </header>
-      <div className="flex min-h-0 flex-1 max-xl:flex-col"><main key={path} className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</main>{path !== "/shop/connect" && <Chat />}</div>
+      <div className={cx("flex min-h-0 flex-1", !side && "flex-col")}><main key={path} className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</main>{path !== "/shop/connect" && <Chat />}</div>
       {signing && <SignIn />}
       {over && <div className="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-[20px] border-2 border-dashed border-lit bg-sky/85 text-[24px] font-semibold text-go-2">Drop your sales file here</div>}
-      <div aria-live="polite" className={cx("fixed left-1/2 z-50 w-[min(480px,calc(100vw-24px))] -translate-x-1/2", path === "/shop/connect" ? "bottom-6" : "bottom-[92px] xl:bottom-6")}>{says && <div key={says.id} className={cx("enter flex min-h-12 items-center gap-3 rounded-[12px] px-4 py-2.5 text-[15px] font-medium leading-[20px] text-white shadow-[0_12px_32px_rgb(11_23_56/.3)]", says.bad ? "bg-bad" : "bg-night")}>{!says.bad && <Icon name="check" size={18} className="shrink-0 text-[#8fb0ff]" />}<span className="flex-1">{says.text}</span>{says.undo && <button type="button" onClick={says.undo} className="font-semibold underline underline-offset-3">Undo</button>}<button type="button" aria-label="Dismiss" onClick={dismiss} className="opacity-70 hover:opacity-100"><Icon name="x" size={16} /></button></div>}</div>
+      <div aria-live="polite" className={cx("fixed left-1/2 z-50 w-[min(480px,calc(100vw-24px))] -translate-x-1/2", path === "/shop/connect" ? "bottom-6" : side ? "bottom-6" : "bottom-[100px]")}>{says && <div key={says.id} className={cx("enter flex min-h-12 items-center gap-3 rounded-[12px] px-4 py-2.5 text-[15px] font-medium leading-[20px] text-white shadow-[0_12px_32px_rgb(11_23_56/.3)]", says.bad ? "bg-bad" : "bg-night")}>{!says.bad && <Icon name="check" size={18} className="shrink-0 text-[#8fb0ff]" />}<span className="flex-1">{says.text}</span>{says.undo && <button type="button" onClick={says.undo} className="font-semibold underline underline-offset-3">Undo</button>}<button type="button" aria-label="Dismiss" onClick={dismiss} className="opacity-70 hover:opacity-100"><Icon name="x" size={16} /></button></div>}</div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { learn } from "@/lib/ahead";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Answer } from "@/lib/agent";
 import { findings, groupsOf, measures, readTable, type Table, type View } from "@/lib/data";
 import type { Span } from "@/lib/board";
@@ -30,7 +30,7 @@ type Shop = {
   view: View | null; setView: (v: View) => void; span: Span | null; setSpan: (s: Span | null) => void;
   /** Puts an answer or a finding on the dashboard and brings it into sight. `landed` is true once after that. */
   look: (v: View) => void; landed: () => boolean;
-  log: Asked[]; ask: (q: string, aloud?: boolean) => Promise<void>; clear: () => void; /** The chat, where it opens over the page. */ chat: boolean; setChat: (on: boolean) => void; /** The sign-in window: for a new shop, for one coming back, or closed. */ signing: "" | "new" | "back"; setSigning: (as: "" | "new" | "back") => void;
+  log: Asked[]; ask: (q: string, aloud?: boolean) => Promise<void>; clear: () => void; /** The chat, where it opens over the page. */ chat: boolean; setChat: (on: boolean) => void; /** Where the chat sits: along the bottom, or beside the page. */ side: boolean; setSide: (on: boolean) => void; /** The sign-in window: for a new shop, for one coming back, or closed. */ signing: "" | "new" | "back"; setSigning: (as: "" | "new" | "back") => void;
   /** The cash plan of whatever is open. `plan` is null where there is none to show. */
   plan: "sample" | "own" | null; saved: "" | "saving" | "saved" | "failed"; store: Store; scenario: Scenario; now: Decision; pieces: number; guess: boolean;
   /** A quiet change, such as typing in a field. */
@@ -51,6 +51,11 @@ export async function call<T = unknown>(method: string, path: string, body?: unk
 }
 const why = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Where the owner likes the chat is remembered in this browser. A narrow screen has no room for it beside the page.
+const SIDE = "vyom-chat-side", heard = new Set<() => void>(), WIDE = "(min-width: 1280px)";
+let beside = "";
+const likes = () => { try { return localStorage.getItem(SIDE) ?? beside; } catch { return beside; } };
+const hear = (f: () => void) => { const q = matchMedia(WIDE); heard.add(f); q.addEventListener("change", f); return () => { heard.delete(f); q.removeEventListener("change", f); }; };
 /** A table opens on its main number, split the way that shows the most. */
 const first = (t: Table): View => {
   const m = measures(t)[0], f = findings(t).find((x) => x.view.and && x.view.by !== m.column)?.view, g = groupsOf(t).filter((c) => c.kind === "group");
@@ -89,6 +94,8 @@ export function Provider({ start, today, children }: { start: Home | null; today
     return () => { clearTimeout(t); document.removeEventListener("visibilitychange", away); };
   }, [own, user]);
 
+  const side = useSyncExternalStore(hear, () => likes() === "yes" && matchMedia(WIDE).matches, () => false);
+  const setSide = (on: boolean) => { beside = on ? "yes" : ""; try { localStorage.setItem(SIDE, beside); } catch {} heard.forEach((f) => f()); };
   const clear = () => { turn.current++; setLog([]); };
   const look = (v: View) => { jump.current = true; setSpan(null); setView({ ...v }); setChat(false); if (here.current !== "/shop") router.push("/shop"); };
   const landed = () => { const was = jump.current; jump.current = false; return was; };
@@ -184,7 +191,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
 
   return (
     <Context value={{
-      home, enter, signOut, leave, setKey: (key) => setHome((h) => h && { ...h, key }), space, data, busy, openSample, openFile, openOwn, addFile, rename, remove, view, setView, span, setSpan, look, landed, log, ask, clear, chat, setChat, signing, setSigning,
+      home, enter, signOut, leave, setKey: (key) => setHome((h) => h && { ...h, key }), space, data, busy, openSample, openFile, openOwn, addFile, rename, remove, view, setView, span, setSpan, look, landed, log, ask, clear, chat, setChat, side, setSide, signing, setSigning,
       plan, saved, store, scenario, now, pieces, guess: now.room > now.firm, edit: (f) => { dismiss(); setStore(f); }, act, imagine, receive, order, arrive, restart, says, tell, dismiss,
     }}>{children}</Context>
   );

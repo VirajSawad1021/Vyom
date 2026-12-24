@@ -16,8 +16,9 @@ npm test
 
 ## What it does
 
-- **Insights:** open any sales file saved as CSV, with one row for each sale. See sales day by day, the next seven days, what stands out, and the same number from every side. Press a bar or drag across days, and every chart follows.
-- **Chat:** ask by typing or speaking. Every answer shows how it was worked out.
+- **Insights:** open any sales file saved as CSV, with one row for each sale. See sales day by day, the next seven days, what stands out, what is moving, and the same number from every side, in eleven kinds of chart. Press a bar or drag across days, and every chart follows.
+- **Dimensions:** every sale is a dot, and the same dots move between a 3D space, a flow, a spiral of weeks, clusters and a skyline.
+- **Chat:** ask by typing or speaking, and name a chart if you want one ("as a donut", "race the dishes"). Every answer shows how it was worked out. Keep it along the bottom or beside the page.
 - **Cash:** how much is safe to spend today, and what to restock with it.
 - **Connect AI:** Claude, or any AI that speaks MCP, can ask Vyom for the figures:
 
