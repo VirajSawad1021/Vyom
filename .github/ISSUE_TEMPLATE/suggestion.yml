@@ -1,0 +1,21 @@
+name: Suggestion
+description: An idea for something new or better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please don't attach a real sales file or a key.** Anyone can read this issue.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is hard or missing today?
+      description: Say who it is for, such as a café owner or a new contributor.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
