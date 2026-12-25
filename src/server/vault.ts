@@ -13,6 +13,7 @@ export type Mine = {
   savePlan: (plan: unknown) => Promise<void>;
   makeKey: () => Promise<string>;
   dropKey: () => Promise<void>;
+  nameShop: (name: unknown) => Promise<void>;
   leave: (password: unknown) => Promise<void>;
   /** The business's own sales, line by line. */
   book: (a: { state?: State | "todo"; before?: number }) => Promise<Book>;
@@ -34,7 +35,7 @@ const byDate = (l: FileInfo[]) => l.sort((a, b) => b.added - a.added);
 export function gate(m: Mine, role: Role): Mine {
   if (role === "owner") return m;
   const no = async (): Promise<never> => { throw new Not("Only the owner can do that.", 403); };
-  return { ...m, addFile: no, rename: no, remove: no, restore: no, savePlan: no, makeKey: no, dropKey: no, people: no, askIn: no, dropPerson: no, file: (id) => (id === RECORDS && judges(role) ? m.file(id) : no()) };
+  return { ...m, nameShop: no, addFile: no, rename: no, remove: no, restore: no, savePlan: no, makeKey: no, dropKey: no, people: no, askIn: no, dropPerson: no, file: (id) => (id === RECORDS && judges(role) ? m.file(id) : no()) };
 }
 /** What an AI holding a shop's key may read. */
 export type ByKey = { shop: string; files: FileInfo[]; plan: Store | null; csv: (id: string) => Promise<string> };
@@ -43,7 +44,7 @@ const localRecords = (u: { owner: string }): FileInfo & { csv: string } => { con
 export const localMine = (u: User): Mine => gate({
   home: async () => { const h = db().home(u); return { ...h, files: byDate([...h.files, ...(judges(u.role) ? recordsFile(db().book.file(u.owner)) : [])]) }; }, addFile: async (a) => db().addFile(u.id, a), file: async (id) => (id === RECORDS ? localRecords(u) : db().file(u.id, id)), rename: async (id, name) => db().rename(u.id, id, name),
   remove: async (id) => db().remove(u.id, id), restore: async (id) => db().restore(u.id, id), savePlan: async (p) => db().savePlan(u.id, p),
-  makeKey: async () => db().makeKey(u.id), dropKey: async () => { db().dropKey(u.id); }, leave: (password) => db().leave(u, password),
+  makeKey: async () => db().makeKey(u.id), dropKey: async () => { db().dropKey(u.id); }, nameShop: async (name) => db().nameShop(u.id, name), leave: (password) => db().leave(u, password),
   book: async (a) => db().book.list(u, a), add: async (l, photo) => db().book.add(u, l, photo), billSeen: async (p) => db().book.seenBill(u, p), billPhoto: async (id) => db().book.photo(u, id), act: async (a) => db().book.act(u, a.on, a.what, a), history: async (a) => db().book.history(u, a),
   people: async () => db().book.people(u), askIn: async (name, role) => db().book.ask(u, name, role), dropPerson: async (id) => db().book.drop(u, id),
 }, u.role);

@@ -14,6 +14,22 @@ async function shop(name = "Tea House") { const c = client(), email = `${word()}
 /** What a signed-in person could try by talking to the database without the app. */
 const raw = async (c: SupabaseClient, sql: string) => { const { data } = await c.auth.getUser(); return s.pg.transaction(async (t) => { await t.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: data.user!.id })]); await t.exec("set local role authenticated"); return (await t.query(sql)).rows; }); };
 
+test("cloud: Google signs someone in once, with no password, and they name their business", async () => {
+  const jar = new Map<string, string>(), make = () => createClient(s.url, "x", { auth: { flowType: "pkce", autoRefreshToken: false, detectSessionInUrl: false, persistSession: true, storage: { getItem: (k) => jar.get(k) ?? null, setItem: (k, v) => void jar.set(k, v), removeItem: (k) => void jar.delete(k) } } });
+  const c = make(), { data } = await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: "http://localhost:3400/api/google/back", skipBrowserRedirect: true } });
+  const code = new URL((await fetch(data.url!, { redirect: "manual" })).headers.get("location")!).searchParams.get("code")!;
+  // Somebody else's browser can't use the code.
+  assert.ok((await createClient(s.url, "x", { auth: { flowType: "pkce", persistSession: false } }).auth.exchangeCodeForSession(code).catch((error) => ({ error }))).error);
+  const again = new URL((await fetch(data.url!, { redirect: "manual" })).headers.get("location")!).searchParams.get("code")!;
+  assert.equal((await c.auth.exchangeCodeForSession(again)).error, null);
+  const mine = (await cloudMe(c))!, h = await mine.home();
+  assert.deepEqual([h.user.shop, h.user.role, h.user.google], ["My shop", "owner", true]);
+  await mine.nameShop("  Himal Kirana ");
+  assert.equal((await mine.home()).user.shop, "Himal Kirana");
+  await assert.rejects(mine.nameShop(" "), /name/);
+  await mine.leave("");
+  assert.equal(await cloudMe(c), null);
+});
 test("cloud: signs up, in and out", async () => {
   const { c, email, password, mine } = await shop();
   const u = (await mine.home()).user;
@@ -73,7 +89,7 @@ test("cloud: deleting the account needs the password, and takes everything", asy
   await assert.rejects(mine.leave(word()), /don't match/);
   // An open session that did not just type the password is not enough.
   const { data } = await c.auth.refreshSession();
-  assert.match((await createClient(s.url, "x", { global: { headers: { Authorization: `Bearer ${data.session!.access_token}` } } }).rpc("leave")).error!.message, /password again/);
+  assert.match((await createClient(s.url, "x", { global: { headers: { Authorization: `Bearer ${data.session!.access_token}` } } }).rpc("leave")).error!.message, /sign in again/);
   await mine.leave(password);
   assert.equal(await cloudKey(key), null);
   await assert.rejects(cloudSignIn(client(), email, password), /don't match/);

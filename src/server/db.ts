@@ -91,6 +91,7 @@ export function openDb(path: string, now: () => number = Date.now) {
     signOut: (token: string) => run("DELETE FROM sessions WHERE token = ?", hash(token)),
     who(token: string | undefined): User | null { const u = token && one<User>(`SELECT ${PERSON} FROM ${TEAM} JOIN sessions s ON u.id = s.user WHERE s.token = ? AND s.ends > ?`, hash(token), now()); return u ? { ...u } : null; },
     /** Takes the account and everything in it. */
+    nameShop(user: string, to: unknown) { const name = clean(to, 60); if (!name) throw new Refusal("Give your business a name."); run("UPDATE users SET shop = ? WHERE id = ?", name, user); },
     async leave(u: User, password: unknown) { await check(u.email, password); book.whole(() => { run("DELETE FROM users WHERE id IN (SELECT user FROM team WHERE shop = ?)", u.id); run("DELETE FROM users WHERE id = ?", u.id); }); db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); },
     home: (u: User): Home => ({ user: { id: u.id, email: u.email, shop: u.shop, role: u.role, name: u.name }, files: files(u.id), plan: plan(u.id), key: one<{ ending: string }>("SELECT ending FROM keys WHERE user = ?", u.id)?.ending ?? null }),
     book,

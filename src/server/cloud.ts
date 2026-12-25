@@ -50,9 +50,18 @@ const safe = (p: unknown) => { const ok = planShape.safeParse(p); return ok.succ
 
 export async function cloudMe(c: SupabaseClient): Promise<Mine | null> {
   const { data } = await c.auth.getClaims();
-  return data?.claims.sub ? cloudMine(c, String(data.claims.email ?? "")) : null;
+  const ways = (data?.claims.app_metadata as { providers?: string[] } | undefined)?.providers ?? [];
+  return data?.claims.sub ? cloudMine(c, String(data.claims.email ?? ""), ways.includes("google") && !ways.includes("email")) : null;
 }
-export function cloudMine(c: SupabaseClient, email: string): Mine {
+let google = { on: false, until: 0 };
+/** Whether Google is switched on in the Supabase project. Asked at most once a minute. */
+export async function googleOn(): Promise<boolean> {
+  if (google.until > Date.now()) return google.on;
+  const [url, key] = settings(), r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key }, cache: "no-store", signal: AbortSignal.timeout(5000) }).then((x) => x.json()).catch(() => null) as { external?: { google?: boolean } } | null;
+  google = { on: !!r?.external?.google, until: Date.now() + (r ? 60_000 : 5000) };
+  return google.on;
+}
+export function cloudMine(c: SupabaseClient, email: string, google = false): Mine {
   const must = async (done: Promise<boolean>, or = GONE) => { if (!(await done)) throw new Refusal(or, 404); };
   type Raw = { id: string; role: Role; name: string; shop: string; book: Info; files: FileInfo[]; plan: unknown; key: string | null };
   const whole = async () => { const h = await rpc<Raw | null>(c, "home"); if (!h) throw new Refusal("Sign in first.", 401); return h; };
@@ -60,7 +69,7 @@ export function cloudMine(c: SupabaseClient, email: string): Mine {
   const mine: Mine = {
     async home(): Promise<Home> {
       const h = await whole();
-      return { user: { id: h.id, email, shop: h.shop, role: h.role, name: h.name }, files: withBook(h.files, h.book), plan: h.plan ? safe(h.plan) : null, key: h.key };
+      return { user: { id: h.id, email, shop: h.shop, role: h.role, name: h.name, ...(google ? { google } : {}) }, files: withBook(h.files, h.book), plan: h.plan ? safe(h.plan) : null, key: h.key };
     },
     async addFile(a) {
       const name = clean(a.name, 80) || "Sales", csv = typeof a.csv === "string" ? a.csv.replaceAll("\u0000", "") : "";
@@ -80,7 +89,10 @@ export function cloudMine(c: SupabaseClient, email: string): Mine {
     async savePlan(p) { const ok = planShape.safeParse(p); if (!ok.success) throw new Refusal("That cash plan could not be read."); await owns(); await rpc(c, "save_plan", { plan: ok.data }); },
     async makeKey() { await owns(); const key = `vyom_${randomBytes(32).toString("base64url")}`; await rpc(c, "set_key", { hash: createHash("sha256").update(key).digest("hex"), ending: key.slice(-4) }); return key; },
     dropKey: () => rpc(c, "drop_key"),
+    async nameShop(to) { const name = clean(to, 60); if (!name) throw new Refusal("Give your business a name."); if (!(await rpc<boolean>(c, "rename_shop", { name }))) throw new Refusal(OWNER, 403); },
     async leave(password) {
+      // No password to type: the database asks for a recent Google sign-in instead.
+      if (google) { await rpc(c, "leave"); await c.auth.signOut({ scope: "local" }).catch(() => {}); return; }
       const fresh = brief(), { error } = await fresh.auth.signInWithPassword({ email, password: typeof password === "string" ? password : "" });
       if (error) stop(typeof password === "string" && password ? error : { code: "invalid_credentials", message: "" });
       await rpc(fresh, "leave");

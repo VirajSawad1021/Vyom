@@ -33,6 +33,21 @@ export async function signIn(a: Record<string, unknown>) {
   if (!cloudOn()) return (await enter(await db().signIn(a))).home();
   return (await cloudSignIn(await client(), String(a.email ?? "").trim().toLowerCase().slice(0, 200), String(a.password ?? "").slice(0, 200))).home();
 }
+const send = (to: string) => new Response(null, { status: 303, headers: { location: to, "cache-control": "no-store" } });
+export async function googleStart(request: Request): Promise<Response> {
+  if (!cloudOn()) return send("/shop?google=off");
+  const h = request.headers, at = new URL(request.url), here = `${h.get("x-forwarded-proto") ?? at.protocol.replace(":", "")}://${h.get("x-forwarded-host") ?? h.get("host") ?? at.host}`;
+  const { data, error } = await (await client()).auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${here}/api/google/back`, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } } });
+  return send(error || !data.url ? "/shop?google=failed" : data.url);
+}
+/** The other half of the code is in a cookie from googleStart, so a link made by someone else signs nobody in. */
+export async function googleBack(request: Request): Promise<Response> {
+  const code = new URL(request.url).searchParams.get("code");
+  if (!cloudOn() || !code) return send("/shop?google=failed");
+  const { error } = await (await client()).auth.exchangeCodeForSession(code);
+  if (error) console.error(`Google sign-in: ${error.message}`);
+  return send(error ? "/shop?google=failed" : "/shop?google=in");
+}
 export async function signOut() {
   if (cloudOn()) { await (await client()).auth.signOut({ scope: "local" }); return; }
   const jar = await cookies(), t = jar.get(NAME)?.value;
