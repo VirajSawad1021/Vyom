@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { onDay } from "@/lib/tools";
 import { Shell } from "@/office/Shell";
 import { Provider } from "@/office/store";
+import { Refusal } from "@/server/db";
+import { me } from "@/server/http";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  // Today is worked out for each visit, not when the app was built.
-  await connection();
-  return <Suspense><Provider start={null} today={new Date().toLocaleDateString("en-CA")}><Shell>{children}</Shell></Provider></Suspense>;
+  const home = await me().then((m) => m?.home() ?? null).catch((e) => { if (e instanceof Refusal) return null; throw e; }), today = new Date().toLocaleDateString("en-CA");
+  return <Suspense><Provider start={home && { ...home, plan: home.plan && onDay(home.plan, today) }} today={today}><Shell>{children}</Shell></Provider></Suspense>;
 }
