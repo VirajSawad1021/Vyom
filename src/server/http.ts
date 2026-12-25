@@ -26,7 +26,7 @@ export async function me(): Promise<Mine | null> {
 }
 export async function signUp(request: Request, a: Record<string, unknown>) {
   if (!cloudOn()) return (await enter(await db().signUp(a))).home();
-  const ok = checkNew(a), got = await cloudSignUp(await client(), ok, new URL("/shop", request.headers.get("origin") ?? request.url).href);
+  const joins = a.join !== undefined, ok = checkNew(joins ? { ...a, shop: "-" } : a), got = await cloudSignUp(await client(), joins ? { ...ok, join: a.join } : ok, new URL("/shop", request.headers.get("origin") ?? request.url).href);
   return got ? got.home() : { confirm: ok.email };
 }
 export async function signIn(a: Record<string, unknown>) {
@@ -54,7 +54,8 @@ export const open = (work: Work) => async (request: Request, at?: { params: Prom
   try {
     const from = request.headers.get("origin");
     if (request.method !== "GET" && (request.headers.get("sec-fetch-site") === "cross-site" || (from && URL.parse(from)?.host !== (request.headers.get("x-forwarded-host") ?? request.headers.get("host"))))) throw new Refusal("That came from another site.", 403);
-    return Response.json((await work(request, (await at?.params)?.id ?? "")) ?? {}, { headers: NONE });
+    const got = await work(request, (await at?.params)?.id ?? "");
+    return got instanceof Response ? got : Response.json(got ?? {}, { headers: NONE });
   } catch (e) {
     if (e instanceof Refusal) return Response.json({ error: e.message }, { status: e.status, headers: NONE });
     console.error(e);

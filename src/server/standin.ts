@@ -25,6 +25,10 @@ export async function standin(port = 0, confirm = false) {
   const who = (auth?: string) => { const [h, p, s] = (auth ?? "").replace(/^Bearer /, "").split("."); if (!s || sign(`${h}.${p}`) !== s) return null; const c = JSON.parse(Buffer.from(p, "base64url").toString()); return c.exp > Date.now() / 1000 ? c : null; };
   const no = (status: number, code: string) => ({ status, body: { code, error_code: code, msg: code, message: code } });
   async function answer(method: string, url: URL, auth: string | undefined, b: Record<string, string>): Promise<{ status: number; body: unknown }> {
+    const alive = new Set<string>();
+    // Someone may have been deleted by the database itself.
+    for (const { id } of (await pg.query<{ id: string }>("select id from auth.users")).rows) alive.add(id);
+    for (const [email, p] of people) if (!alive.has(p.id)) people.delete(email);
     const path = url.pathname, now = Math.floor(Date.now() / 1000), claims = who(auth);
     if (path === "/auth/v1/signup") {
       const { email, password, data } = b as unknown as { email: string; password: string; data: unknown };

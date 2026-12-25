@@ -16,7 +16,8 @@ const raw = async (c: SupabaseClient, sql: string) => { const { data } = await c
 
 test("cloud: signs up, in and out", async () => {
   const { c, email, password, mine } = await shop();
-  assert.deepEqual((await mine.home()).user, { email, shop: "Tea House" });
+  const u = (await mine.home()).user;
+  assert.deepEqual([u.email, u.shop, u.role], [email, "Tea House", "owner"]);
   assert.ok(await cloudMe(c));
   assert.equal(await cloudMe(client()), null);
   await assert.rejects(cloudSignUp(client(), { email, password, shop: "Copy" }, ""), /already an account/);

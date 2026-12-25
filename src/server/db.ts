@@ -5,16 +5,21 @@ import { DatabaseSync } from "node:sqlite";
 import { readTable } from "../lib/data.ts";
 import type { Store } from "../lib/engine.ts";
 import type { FileInfo, Home } from "../lib/home.ts";
+import { Not } from "../lib/records.ts";
+import { bookOf, BOOK_TABLES } from "./book.ts";
 import { planShape } from "./plan.ts";
+import type { Who } from "../lib/records.ts";
 
 /**
  * Everything Vyom keeps, in one SQLite file on this computer. Used when Supabase is not set up, so the app also works offline. Passwords, session tokens and AI keys are never
  * stored as they are: only a scrypt or SHA-256 hash of them. Every read and write is limited to one account.
  */
-export type User = { id: string; email: string; shop: string };
+/** `owner` is the account the business belongs to. For the owner it is their own id. */
+export type User = Who & { email: string; shop: string; owner: string };
 export type { FileInfo, Home };
 /** A problem the person can fix, with the status to answer with. */
-export class Refusal extends Error { status: number; constructor(message: string, status = 400) { super(message); this.status = status; } }
+export { Not as Refusal };
+const Refusal = Not;
 
 const TABLES = `
   CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, shop TEXT NOT NULL, salt TEXT NOT NULL, password TEXT NOT NULL, created INTEGER NOT NULL) STRICT;
@@ -22,7 +27,7 @@ const TABLES = `
   CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, name TEXT NOT NULL, rows INTEGER NOT NULL, csv TEXT NOT NULL, added INTEGER NOT NULL, removed INTEGER) STRICT;
   CREATE INDEX IF NOT EXISTS files_user ON files (user, added);
   CREATE TABLE IF NOT EXISTS plans (user TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE, plan TEXT NOT NULL, saved INTEGER NOT NULL) STRICT;
-  CREATE TABLE IF NOT EXISTS keys (user TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE, key TEXT NOT NULL UNIQUE, ending TEXT NOT NULL, made INTEGER NOT NULL) STRICT;`;
+  CREATE TABLE IF NOT EXISTS keys (user TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE, key TEXT NOT NULL UNIQUE, ending TEXT NOT NULL, made INTEGER NOT NULL) STRICT;${BOOK_TABLES}`;
 export const SESSION_DAYS = 30, MAX_FILE = 10_000_000, MAX_FILES = 50;
 const DAY = 864e5, UNDO = 10 * 60_000, TRIES = 8, WAIT = 15 * 60_000;
 
@@ -64,25 +69,31 @@ export function openDb(path: string, now: () => number = Date.now) {
   /** A removed file can be brought back for ten minutes. After that it is gone. */
   const sweep = () => run("DELETE FROM files WHERE removed < ?", now() - UNDO);
 
+  const PERSON = "u.id, u.email, coalesce(o.shop, u.shop) shop, coalesce(t.shop, u.id) owner, coalesce(t.role, 'owner') role, coalesce(t.name, 'Owner') name", TEAM = "users u LEFT JOIN team t ON t.user = u.id LEFT JOIN users o ON o.id = t.shop";
+  const book = bookOf(db, { one, all, run, now, hash });
   const files = (user: string) => { sweep(); return all<FileInfo>(`SELECT ${info} FROM files WHERE user = ? AND removed IS NULL ORDER BY added DESC, rowid DESC`, user).map((f) => ({ ...f })); };
   const plan = (user: string) => { const p = one<{ plan: string }>("SELECT plan FROM plans WHERE user = ?", user); return p ? (JSON.parse(p.plan) as Store) : null; };
   const api = {
     close: () => db.close(),
-    async signUp(a: { email?: unknown; password?: unknown; shop?: unknown }) {
-      const { email, shop, password } = checkNew(a);
+    /** For tests that try to get around the app. */
+    raw: (sql: string) => db.exec(sql),
+    async signUp(a: { email?: unknown; password?: unknown; shop?: unknown; join?: unknown }) {
+      // Someone joining a team has a code instead of a business name.
+      const invite = a.join === undefined ? null : book.invite(a.join), { email, shop, password } = checkNew(invite ? { ...a, shop: "-" } : a);
       const taken = () => { if (one("SELECT 1 FROM users WHERE email = ?", email)) throw new Refusal("There is already an account with this email. Sign in instead.", 409); };
       taken();
       const id = randomUUID(), salt = randomBytes(16).toString("hex"), key = (await slow(password, salt)).toString("hex");
       taken();
-      run("INSERT INTO users VALUES (?, ?, ?, ?, ?, ?)", id, email, shop, salt, key, now());
+      book.whole(() => { run("INSERT INTO users VALUES (?, ?, ?, ?, ?, ?)", id, email, shop, salt, key, now()); if (invite) book.join(id, a.join); });
       return start(id);
     },
     signIn: async (a: { email?: unknown; password?: unknown }) => start(await check(clean(a.email, 200).toLowerCase(), a.password)),
     signOut: (token: string) => run("DELETE FROM sessions WHERE token = ?", hash(token)),
-    who(token: string | undefined): User | null { const u = token && one<User>("SELECT u.id, u.email, u.shop FROM sessions s JOIN users u ON u.id = s.user WHERE s.token = ? AND s.ends > ?", hash(token), now()); return u ? { ...u } : null; },
+    who(token: string | undefined): User | null { const u = token && one<User>(`SELECT ${PERSON} FROM ${TEAM} JOIN sessions s ON u.id = s.user WHERE s.token = ? AND s.ends > ?`, hash(token), now()); return u ? { ...u } : null; },
     /** Takes the account and everything in it. */
-    async leave(u: User, password: unknown) { await check(u.email, password); run("DELETE FROM users WHERE id = ?", u.id); db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); },
-    home: (u: User): Home => ({ user: { email: u.email, shop: u.shop }, files: files(u.id), plan: plan(u.id), key: one<{ ending: string }>("SELECT ending FROM keys WHERE user = ?", u.id)?.ending ?? null }),
+    async leave(u: User, password: unknown) { await check(u.email, password); book.whole(() => { run("DELETE FROM users WHERE id IN (SELECT user FROM team WHERE shop = ?)", u.id); run("DELETE FROM users WHERE id = ?", u.id); }); db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); },
+    home: (u: User): Home => ({ user: { id: u.id, email: u.email, shop: u.shop, role: u.role, name: u.name }, files: files(u.id), plan: plan(u.id), key: one<{ ending: string }>("SELECT ending FROM keys WHERE user = ?", u.id)?.ending ?? null }),
+    book,
     files,
     addFile(user: string, a: { name?: unknown; csv?: unknown }): FileInfo {
       const name = clean(a.name, 80) || "Sales", csv = typeof a.csv === "string" ? a.csv : "";
@@ -103,7 +114,7 @@ export function openDb(path: string, now: () => number = Date.now) {
     /** The key is shown once. Making a new one stops the old one. */
     makeKey(user: string) { const key = `vyom_${secret()}`; run("INSERT INTO keys VALUES (?, ?, ?, ?) ON CONFLICT (user) DO UPDATE SET key = excluded.key, ending = excluded.ending, made = excluded.made", user, hash(key), key.slice(-4), now()); return key; },
     dropKey: (user: string) => run("DELETE FROM keys WHERE user = ?", user),
-    whoseKey(key: string): User | null { const u = one<User>("SELECT u.id, u.email, u.shop FROM keys k JOIN users u ON u.id = k.user WHERE k.key = ?", hash(key)); return u ? { ...u } : null; },
+    whoseKey(key: string): User | null { const u = one<User>(`SELECT ${PERSON} FROM ${TEAM} JOIN keys k ON u.id = k.user WHERE k.key = ?`, hash(key)); return u ? { ...u } : null; },
   };
   return api;
 }
