@@ -52,6 +52,18 @@ export function Insights() {
 const Title = ({ children, note }: { children: React.ReactNode; note?: string }) => <div className="mb-3 flex flex-wrap items-baseline gap-x-3"><h2 className="text-[20px] font-semibold leading-[26px] tracking-[-0.014em]">{children}</h2>{note && <p className="text-[14px] leading-[20px] text-dim">{note}</p>}</div>;
 const Chip = ({ label, children, off }: { label: string; children: React.ReactNode; off: () => void }) => <button type="button" aria-label={label} onClick={off} className="enter flex h-9 items-center gap-1.5 rounded-full bg-go pl-3.5 pr-2.5 text-[14px] font-semibold text-white hover:bg-go-2">{children}<Icon name="x" size={15} /></button>;
 
+/** The first and last day to look at, for anyone who can't drag across the chart. */
+function Days({ whole, span, set }: { whole: Span; span: Span | null; set: (s: Span | null) => void }) {
+  const on = span ?? whole, [typed, setTyped] = useState<Partial<Span>>({}), inside = (d: string) => d >= whole.from && d <= whole.to;
+  const put = (s: Span) => { setTyped({}); set(s.from === whole.from && s.to === whole.to ? null : s); };
+  // A half-typed year is a real date long ago, so a day only counts once it is in the file and in order.
+  const change = (end: keyof Span, d: string) => { const next = { ...on, [end]: d }; if (inside(d) && next.from <= next.to) put(next); else setTyped({ [end]: d }); };
+  // Left in the wrong order, the other end moves to the same day. Anything else goes back to what it was.
+  const leave = (end: keyof Span) => { const d = typed[end]; if (d && inside(d)) put({ from: d, to: d }); else setTyped({}); };
+  const field = (end: keyof Span, label: string) => <input type="date" aria-label={label} className="input !h-8" min={whole.from} max={whole.to} value={typed[end] ?? on[end]} onChange={(e) => change(end, e.target.value)} onBlur={() => leave(end)} onKeyDown={(e) => { if (e.key === "Enter") leave(end); }} />;
+  return <span role="group" aria-label="Choose the days" className="flex flex-wrap items-center gap-2">{field("from", "First day")}to{field("to", "Last day")}</span>;
+}
+
 const ANY: Record<string, string> = {};
 function Board({ t }: { t: Table }) {
   const { view, setView, span, setSpan, look, landed, home, space, setSigning } = useShop(), top = useRef<HTMLDivElement>(null), pairs = useRef<HTMLElement>(null), [color, setColor] = useState(""), [way, setWay] = useState<{ v: View; k: Kind } | null>(null), [side, setSide] = useState("");
@@ -90,10 +102,10 @@ function Board({ t }: { t: Table }) {
           <h1 aria-live="polite"><span className="num block text-[clamp(36px,4.4vw,58px)] font-semibold leading-none tracking-[-0.028em]">{show(t, m, total)}</span><span className="mt-2 block text-[16px] leading-[22px] text-dim">{m.how === "count" ? t.what : `${word}${m.how === "average" ? "" : ` ${m.how === "share" ? "of" : "from"} ${here.rows.length.toLocaleString("en-IN")} ${t.what}`}`}{shown && `, ${shown.from === shown.to ? date(shown.from) : `${date(shown.from)} to ${date(shown.to)}`}`}</span></h1>
           {moved && shift !== null && <p className="text-[15px] leading-[21px] text-dim md:text-right"><b className="num block text-[20px] font-semibold leading-[26px] text-ink">{shift > 0 ? "+" : shift < 0 ? "−" : ""}{m.how === "share" ? count(Math.round(Math.abs(shift) * 100), "point") : pct(Math.abs(shift))}</b>{span ? `against the ${moved.days === 1 ? "day" : `${moved.days} days`} before` : "last 7 days, against the 7 before"}</p>}
         </div>
-        {whole && days > 1 && here.rows.length > 0 && <div className="mt-6">
-          <div className="mb-2 flex justify-end"><Ways table={t} view={whole2} set={(k) => setWay({ v, k })} className="bg-white" /></div>
-          {whole2.as === "calendar" ? <Graph table={t} view={whole2} pickDay={setSpan} /> : <Daily table={t} measure={v.measure} only={only} span={span} color={adds && has(color) ? color : ""} pick={setSpan} />}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-dim">{adds && whole2.as !== "calendar" && <label className="flex items-center gap-2">Colour by<select className="pick !h-8 !text-[14px]" value={has(color) ? color : ""} onChange={(e) => setColor(e.target.value)}><option value="">nothing</option>{dims.filter((d) => d.name !== "Month" && d.name !== "Day of the week").map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label>}<span>{whole2.as === "calendar" ? "Press a day to look only at that." : "Drag across the days to look closer."}</span></div>
+        {whole && days > 1 && <div className="mt-6">
+          {here.rows.length > 0 && <><div className="mb-2 flex justify-end"><Ways table={t} view={whole2} set={(k) => setWay({ v, k })} className="bg-white" /></div>
+          {whole2.as === "calendar" ? <Graph table={t} view={whole2} pickDay={setSpan} /> : <Daily table={t} measure={v.measure} only={only} span={span} color={adds && has(color) ? color : ""} pick={setSpan} />}</>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-dim">{here.rows.length > 0 && adds && whole2.as !== "calendar" && <label className="flex items-center gap-2">Colour by<select className="pick !h-8 !text-[14px]" value={has(color) ? color : ""} onChange={(e) => setColor(e.target.value)}><option value="">nothing</option>{dims.filter((d) => d.name !== "Month" && d.name !== "Day of the week").map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label>}<span>{whole2.as === "calendar" ? "Press a day, or choose the days:" : "Drag across the days, or choose them:"}</span><Days whole={whole} span={span} set={setSpan} /></div>
         </div>}
         {!here.rows.length && <p className="mt-8 rounded-[16px] bg-wash px-5 py-8 text-center text-[16px] text-dim">No {t.what} match all of that. Take one of the filters off.</p>}
       </section>
