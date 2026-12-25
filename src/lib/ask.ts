@@ -21,13 +21,14 @@ const nice = (n: string) => (/^\d{4}-\d{2}-\d{2}$/.test(n) ? date(n) : n);
 export function tell(t: Table, v: View, least = false): string {
   const m = measures(t).find((x) => x.key === v.measure)!, where = Object.values(v.only ?? {}).join(", "), lead = where ? `Within ${where}: ` : "";
   const few = Math.min(12, t.rows.length / 40), line = (p: Part, total: number) => `${show(t, m, p.value)}${m.how === "sum" || m.how === "count" ? ` (${Math.round((p.value / total) * 100)}%)` : ""}`;
-  const best = m.how === "count" ? `has the ${least ? "fewest" : "most"} ${t.what}` : m.how === "sum" ? `brings the ${least ? "least" : "most"} ${low(m.name)}` : m.how === "share" ? `has the ${least ? "lowest" : "highest"} share marked ${low(m.name)}` : `has the ${least ? "lowest" : "highest"} ${low(m.name)}`;
+  // No verb after the name: "Jackets" and "Friday" would need different ones.
+  const top = m.how === "count" ? `${least ? "fewest" : "most"} ${t.what}` : m.how === "sum" ? `${least ? "least" : "most"} ${low(m.name)}` : `${least ? "lowest" : "highest"} ${m.how === "share" ? `share marked ${low(m.name)}` : low(m.name)}`, best = where ? `Within ${where}, ${top}` : `${top[0].toUpperCase()}${top.slice(1)}`;
   const rank = (l: Part[]) => { const big = l.filter((p) => p.n >= few); return [...(big.length ? big : l)].sort((a, b) => (least ? a.value - b.value : b.value - a.value)); };
-  if (v.and) { const l = rank(cross(t, { ...v, and: v.and }).cells.flat()); return l[0] ? `${lead}${l[0].name} ${best}: ${show(t, m, l[0].value)}.` : "Nothing matches that."; }
+  if (v.and) { const l = rank(cross(t, { ...v, and: v.and }).cells.flat()); return l[0] ? `${best}: ${l[0].name}, ${show(t, m, l[0].value)}.` : "Nothing matches that."; }
   const parts = split(t, v), l = rank(parts), total = m.how === "sum" || m.how === "count" ? parts.reduce((s, p) => s + p.value, 0) || 1 : 1;
   if (!l[0]) return "Nothing matches that.";
-  if (l[1]?.value === l[0].value) { const same = l.filter((p) => p.value === l[0].value); return `${lead}${same.length === l.length ? "Every group is" : `${same.slice(0, 3).map((p) => nice(p.name)).join(" and ")} tie for the highest`}${same.length === l.length ? " level for" : ""} ${low(m.name)}: ${line(l[0], total)} each.`; }
-  return `${lead}${nice(l[0].name)} ${best}: ${line(l[0], total)}.${l[1] ? ` Next ${l[2] ? "are" : "is"} ${l.slice(1, 3).map((p) => `${nice(p.name)}, ${line(p, total)}`).join("; ")}.` : ""}`;
+  if (l[1]?.value === l[0].value) { const same = l.filter((p) => p.value === l[0].value); return `${lead}${same.length === l.length ? "Every group is" : `${same.slice(0, 3).map((p) => nice(p.name)).join(" and ")} tie for the ${least ? "lowest" : "highest"}`}${same.length === l.length ? " level for" : ""} ${low(m.name)}: ${line(l[0], total)} each.`; }
+  return `${best}: ${nice(l[0].name)}, ${line(l[0], total)}.${l[1] ? ` Next ${l[2] ? "are" : "is"} ${l.slice(1, 3).map((p) => `${nice(p.name)}, ${line(p, total)}`).join("; ")}.` : ""}`;
 }
 
 /** Words that ask for a chart. */
@@ -55,16 +56,18 @@ export function askData(t: Table, q: string): Answer | null {
   const when = groups.find((c) => c.kind === "date");
   if (when && has("trend", "over", "growing", "shrinking", "falling", "week", "daily", "history")) by = [when.name];
 
-  const least = has("least", "lowest", "worst", "fewest", "slowest", "quietest", "smallest") && !has("slowest");
+  // A slow day is a quiet one. Slow service is a long wait.
+  const quiet = has("slow", "slowest", "quiet") && has("day", "weekday", "weekend") && !has("wait", "waiting", "serve", "service", "minute", "delivery", "kitchen");
+  const least = quiet || has("least", "lowest", "worst", "fewest", "quietest", "smallest");
   const told = (...k: RegExp[]) => all.find((m) => k.some((x) => x.test(m.name)));
   let m: Measure | undefined;
   if (bad && (has("cancel", "cancelled", "cancellation", "return", "returned", "lose", "losing", "lost", "miss", "missed", "refund", "waste", "back") || /no.?shows?\b/i.test(q) || bad.values!.some((v) => words(v).some((x) => x.length > 3 && s.includes(stem(x)))))) m = bad;
   else if (has("average", "typical", "each")) m = all.find((x) => x.how === "average" && words(x.column!).some((y) => s.includes(stem(y)))) ?? all.find((x) => x.how === "average");
-  else if (has("many", "number", "busiest", "quietest", "popular", "often", "count", "busy")) m = all.find((x) => x.how === "count");
+  else if (quiet || has("many", "number", "busiest", "quietest", "popular", "often", "count", "busy")) m = all.find((x) => x.how === "count");
   else if (has("profit", "earn", "earning", "margin", "profitable")) m = told(/^profit|^earn|^margin/i);
   else if (has("slow", "slowest", "wait", "waiting", "long")) m = told(/minute|hour|time/i);
   m ??= all.find((x) => x.column && x.how !== "share" && words(x.column).some((y) => y.length > 3 && s.includes(stem(y))));
-  const wide = has("stand", "insight", "problem", "wrong", "interesting", "notice", "improve", "pattern", "surprising", "anything", "finding");
+  const wide = has("stand", "insight", "problem", "wrong", "interesting", "notice", "improve", "pattern", "surprising", "anything", "finding") || /\bhow('s| is| are|s) (my |the |our )?(business|shop|store|cafe|things|it|we)( doing| going)?\W*$|\bhow (am i|are we) doing\b/i.test(q);
   if (wide || (m === bad && !!m && !by.length && !Object.keys(only).length)) {
     const f = findings(t).filter((x) => wide || x.measure.key === m!.key);
     if (f.length) {
@@ -74,7 +77,15 @@ export function askData(t: Table, q: string): Answer | null {
     if (wide) return { steps, say: "Nothing stands out clearly. No group is far enough from the rest to be sure it isn't chance.", next: next(q) };
   }
   const ahead = has("forecast", "predict", "prediction", "tomorrow", "expect", "upcoming") || (has("next") && has("week", "days", "month"));
-  if (!m && !by.length && !Object.keys(only).length && !ahead && !drawn) return null;
+  // "How much did I make?" wants one number, not a split.
+  if (!by.length && !Object.keys(only).length && !ahead && !drawn && (has("total", "altogether", "overall") || /\bhow (much|many)\b/i.test(q)) && (m || has("make", "made", "sell", "sold", "sale", "earn", "earned", "money", "revenue", "income"))) {
+    const x = m && m.how !== "average" ? m : has("many") ? all.find((y) => y.how === "count")! : m ?? all[0], span = range(t), n = worth(t.rows, x);
+    steps.push({ doing: `Add up ${low(x.name)}`, tool: null, found: `${show(t, x, n)}.` });
+    return { steps, say: `${x.how === "share" ? `${x.name}: ${show(t, x, n)} of ${t.what}` : `${show(t, x, n)}${x.how === "count" ? ` ${t.what}` : ` in ${low(x.name)}, from ${t.rows.length.toLocaleString("en-IN")} ${t.what}`}`}${span ? `, ${date(span.from)} to ${date(span.to)}` : ""}.`, next: next(q), ...(when ? { view: { measure: x.key, by: when.name } } : {}) };
+  }
+  // "What sells best?" names no column, but everyone knows what it means.
+  const sells = has("sell", "seller", "bestseller", "selling", "sold") || (has("best", "top", "worst") && w.length <= 6);
+  if (!m && !by.length && !Object.keys(only).length && !ahead && !drawn && !sells) return null;
   m ??= all[0];
   if (Object.keys(only).length) steps.push({ doing: `Keep only ${Object.values(only).join(" and ")}`, tool: null, found: `${t.rows.filter((r) => Object.entries(only).every(([c, v]) => r[c] === v)).length.toLocaleString("en-IN")} ${t.what} left.` });
   if (ahead) {

@@ -10,7 +10,7 @@ import { changed, clues, listed, runTool, type Changes, type Cut, type ToolName 
  */
 export type Step = { doing: string; tool: string | null; args?: Changes & { by?: Cut }; found: string };
 export type Act = { kind: "receive"; payout: Payout } | { kind: "order" } | { kind: "restart" } | { kind: "imagine"; scenario: Partial<Scenario> };
-export type Answer = { steps: Step[]; say: string; act?: Act; /** The changes the answer was tested with. */ tested?: Changes; /** The split of the data that shows the answer. */ view?: View; next: string[] };
+export type Answer = { /** It did not understand. */ lost?: boolean; /** A language model reworded the question first. */ guessed?: boolean; steps: Step[]; say: string; act?: Act; /** The changes the answer was tested with. */ tested?: Changes; /** The split of the data that shows the answer. */ view?: View; next: string[] };
 
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const HOME = ["What can I spend today?", "What should I buy?", "Where am I losing sales?", "Who owes me money?"];

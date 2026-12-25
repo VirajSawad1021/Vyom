@@ -20,5 +20,5 @@ export function reply(store: Store, scenario: Scenario, table: Table | null, q: 
   if (cash) return { steps: [], say: table?.sample ? `${table.name} has only its ${table.what} here, with no cash, bills or stock, so I can't answer that. The clothes shop, ${store.shop}, shows how it works.` : "I don't know your cash yet. Fill in your cash and your next bill on Cash, and I can work that out.", next: more.slice(0, 3) };
   const a = plan ? money() : null;
   if (a?.steps.length || (a && !table)) return a;
-  return table ? { steps: [], say: `I couldn't match that to ${table.name}. I can split its ${table.what} by ${listed(groupsOf(table).map((c) => c.name.toLowerCase()))}.`, next: more.slice(0, 4) } : { steps: [], say: "Add a sales file first, and I can answer questions about it.", next: [] };
+  return table ? { steps: [], say: `I couldn't match that to ${table.name}. I can split its ${table.what} by ${listed(groupsOf(table).map((c) => c.name.toLowerCase()))}.`, next: more.slice(0, 4), lost: true } : { steps: [], say: "Add a sales file first, and I can answer questions about it.", next: [] };
 }

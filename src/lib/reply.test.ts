@@ -15,6 +15,15 @@ test("one box answers both the data and the cash", () => {
   assert.match(ask("cafe", "What stands out?"), /Evening, delivery app/);
   assert.match(ask("grocery", "sing me a song"), /couldn't match.*split its purchases by/);
 });
+test("everyday questions need no column names", () => {
+  assert.match(ask("cafe", "What sells best?"), /^Most sales: Thakali set/);
+  assert.match(ask("cafe", "What's my worst item?"), /^Least sales: Lemon tea/);
+  assert.match(ask("cafe", "How much did I make?"), /^Rs\. 3,29,530 in sales, from 834 orders/);
+  assert.match(ask("cafe", "How many orders did we get?"), /^834 orders, /);
+  assert.match(ask("cafe", "Which day is slow?"), /tie for the lowest number of orders: 102/);
+  assert.match(ask("cafe", "Which day has the slowest service?"), /minutes to serve/);
+  assert.match(ask("cafe", "How's business going?"), /Evening, delivery app/);
+});
 test("a connected AI can bring any table", () => {
   const csv = "Plant,Pot,Total\nFern,Clay,100\nFern,Tin,300\nCactus,Clay,50\nCactus,Tin,50\n";
   assert.deepEqual((runData("split_data", { csv, by: "plant", measure: "total" }).data as { groups: unknown }).groups, [{ name: "Fern", value: 400, rows: 2 }, { name: "Cactus", value: 100, rows: 2 }]);
