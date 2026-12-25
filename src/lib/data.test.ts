@@ -40,6 +40,13 @@ test("it finds the habits hidden in each shop", () => {
   assert.match(said("grocery"), /7 of your 64 customers/);
   assert.match(said("clothes"), /Jackets, cash on delivery: 45% of orders are/);
 });
+test("late sales are Night, and the times of day stay in order", () => {
+  const at = ["01:30", "04:59", "05:00", "11:59", "12:00", "16:59", "17:00", "20:59", "21:00", "23:59", "00:10", "1:30 AM", "9:00 PM", "12:15 AM", "12:15 PM"];
+  const t = readTable(["Time,Dish,Sales", ...at.map((c, i) => `${c},${i % 2 ? "Momo" : "Tea"},100`)].join("\n"), "x");
+  assert.deepEqual(t.rows.map((r) => r["Time of day"]), ["Night", "Night", "Morning", "Morning", "Afternoon", "Afternoon", "Evening", "Evening", "Night", "Night", "Night", "Night", "Night", "Night", "Afternoon"]);
+  assert.deepEqual(split(t, { measure: "count", by: "Time of day" }).map((p) => p.name), ["Morning", "Afternoon", "Evening", "Night"]);
+  assert.deepEqual(askData(t, "sales by dish at night")!.view!.only, { "Time of day": "Night" });
+});
 test("it finds nothing in noise", () => {
   let x = 7; const r = () => (x = (x * 48271) % 2147483647) / 2147483647, lost: number[] = [];
   for (let k = 0; k < 30; k++) lost.push(findings(readTable(["Shelf,Colour,Hand,End", ...Array.from({ length: 400 }, () => `${"ABCDE"[Math.floor(r() * 5)]},${["red", "blue", "green"][Math.floor(r() * 3)]},${r() < 0.5 ? "left" : "right"},${r() < 0.15 ? "Cancelled" : "Sold"}`)].join("\n"), "noise")).length);
