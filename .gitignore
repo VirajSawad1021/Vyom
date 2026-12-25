@@ -7,3 +7,5 @@ next-env.d.ts
 !.env.example
 .vercel/
 data/
+.venv/
+__pycache__/

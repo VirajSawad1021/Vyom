@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev -H localhost -p 3400",
     "build": "next build",
+    "forecast": "uv run --directory forecast uvicorn app:app --host 127.0.0.1 --port 8310",
     "start": "next start -H localhost -p 3400",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint src",

@@ -1,0 +1,9 @@
+[project]
+name = "vyom-forecast"
+version = "0.1.0"
+description = "The next seven days for a shop, by whichever way of forecasting does best on that shop's own past."
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.136", "numpy>=2.3", "uvicorn>=0.54", "xgboost-cpu>=3.5"]
+
+[dependency-groups]
+dev = ["httpx>=0.28", "openpyxl>=3.1", "pandas>=3.0", "prophet>=1.6", "pytest>=9.0"]
