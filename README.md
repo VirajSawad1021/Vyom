@@ -33,6 +33,46 @@ claude mcp add --transport http vyom http://localhost:3400/api/mcp
 
 Run the tests with `npm test`.
 
+## Accounts and saved files
+
+This works without any setup. Accounts, files, cash plans and AI keys are kept in one SQLite file on your computer, `data/vyom.db`, which Git ignores. Passwords, sessions and AI keys are only stored as hashes.
+
+To keep them in Supabase instead:
+
+1. Make a Supabase project and run the file in `supabase/migrations` once.
+2. Copy `.env.example` to `.env.local` and fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Never commit `.env.local`.
+3. In Supabase, under Authentication, URL Configuration, set the Site URL to `http://localhost:3400` and allow `http://localhost:3400/shop`.
+4. Restart the app.
+
+## The trained forecast
+
+This part is optional. It needs [uv](https://docs.astral.sh/uv/), and runs in a second terminal:
+
+```
+npm run forecast
+```
+
+With fourteen weeks of sales or more, an XGBoost model trained on that business's own past competes with a weighted average of the same weekday in past weeks. It is used only when it is clearly better on six earlier weeks. The service gets daily totals only, and keeps nothing. Without it, the average is used.
+
 ## How it is built
 
 Next.js, React, TypeScript and Tailwind CSS. The charts are SVG and the moving dots are drawn on a canvas, without a chart library. The figures come from calculations and written rules in `src/lib`, which the screens, the chat and the MCP server all share.
+
+| Part | Where |
+|---|---|
+| Reading files, answers, charts and cash calculations | `src/lib` |
+| The app and the home page | `src/office`, `src/home` |
+| Accounts, files, plans and AI keys | `src/server`, `src/app/api` |
+| Supabase tables and access rules | `supabase/migrations` |
+| The trained forecast | `forecast` |
+
+## Contributing
+
+Pick an open issue and leave a comment so two people don't work on the same one. Make a branch, keep the change small, and open a pull request against `main`. Before you do, run:
+
+```
+npm test
+npm run lint
+npm run typecheck
+npm run build
+```
