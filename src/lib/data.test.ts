@@ -19,6 +19,23 @@ test("month-first dates, times and decimal commas", () => {
   assert.deepEqual(t.rows.map((r) => r["Time of day"]), ["Evening", "Morning", "Afternoon"]);
   assert.ok(!t.columns.some((c) => c.kind === "number"));
 });
+test("dates with month names are read, and ones that don't exist are not", () => {
+  const read = (...days: string[]) => readTable(["Sold on,Item,Amount", ...days.map((d, i) => `"${d}",${i % 2 ? "Tea" : "Coffee"},100`)].join("\n"), "x");
+  const t = read("5 Jan 2027", "05-Jan-2027", "6 january 2027", "7 SEPT 2027", "8 Sep. 2027", "9 May, 2027", "10-Dec-27", "11 Feb 2027 7:30 PM");
+  assert.equal(t.columns[0].kind, "date");
+  assert.deepEqual(t.rows.map((r) => r["Sold on"]), ["2027-01-05", "2027-01-05", "2027-01-06", "2027-09-07", "2027-09-08", "2027-05-09", "2027-12-10", "2027-02-11"]);
+  // One cell in ten may be unreadable before a column stops being a date.
+  const gap = read(...Array.from({ length: 12 }, (_, i) => `${i + 1} Feb 2027`), "31 Feb 2027");
+  assert.equal(gap.rows[11]["Sold on"], "2027-02-12");
+  assert.equal(gap.rows[12]["Sold on"], null);
+  // Words that only look like a date stay words.
+  assert.equal(read("5 Pack 20", "5 Pack 20", "6 Janx 2027", "6 Janx 2027").columns[0].kind, "group");
+});
+test("a file with month names gets its days of the week", () => {
+  const t = readTable(["Date,Item,Amount", ...Array.from({ length: 28 }, (_, i) => `${i + 1} Feb 2027,${i % 2 ? "Tea" : "Coffee"},${100 + i}`)].join("\n"), "x");
+  assert.equal(t.rows[0]["Day of the week"], "Monday");
+  assert.equal(split(t, { measure: "sum:Amount", by: "Date" }).length, 28);
+});
 test("files that can't be compared say why", () => {
   assert.throws(() => readTable("hello", "x"), /doesn't look like a table/);
   assert.throws(() => readTable("a,b\n", "x"), /not enough rows/);

@@ -27,10 +27,14 @@ const number = (s: string) => {
 };
 const clock = (s: string) => { const m = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?/i); if (!m) return null; const h = (Number(m[1]) % (m[3] ? 12 : 24)) + (/pm/i.test(m[3] ?? "") ? 12 : 0); return h < 12 ? TIMES[0] : h < 17 ? TIMES[1] : TIMES[2]; };
 const iso = (y: number, m: number, d: number) => { const t = new Date(Date.UTC(y < 100 ? 2000 + y : y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null; };
-/** Reads 2027-01-05 and 5/1/2027. When a file never shows which comes first, the day does. */
+const monthNo = (s: string) => { const n = s.toLowerCase(); return n === "sept" ? 9 : MONTHS.findIndex((m) => m.toLowerCase() === n || m.slice(0, 3).toLowerCase() === n) + 1; };
+/** Reads 2027-01-05, 5/1/2027 and 5 Jan 2027. When a file never shows whether the day or the month comes first, the day does. */
 function dates(cells: string[]) {
   const parts = cells.map((c) => c.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b/)), monthFirst = !parts.some((p) => p && Number(p[1]) > 12) && parts.some((p) => p && Number(p[2]) > 12);
-  return cells.map((c, i) => { const a = c.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), b = parts[i]; return a ? iso(+a[1], +a[2], +a[3]) : b ? iso(+b[3], monthFirst ? +b[1] : +b[2], monthFirst ? +b[2] : +b[1]) : null; });
+  return cells.map((c, i) => {
+    const a = c.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), b = parts[i], w = c.match(/^(\d{1,2})[\s/.-]*([a-z]{3,9})[\s/.,-]*(\d{4}|\d{2})\b/i), named = w ? monthNo(w[2]) : 0;
+    return a ? iso(+a[1], +a[2], +a[3]) : b ? iso(+b[3], monthFirst ? +b[1] : +b[2], monthFirst ? +b[2] : +b[1]) : named ? iso(+w![3], named, +w![1]) : null;
+  });
 }
 const tidy = (s: string) => { const t = s.replace(/[_\s]+/g, " ").trim(); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
 
