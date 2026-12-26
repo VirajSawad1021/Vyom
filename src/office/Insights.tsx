@@ -9,8 +9,10 @@ import { addDays } from "@/lib/engine";
 import { count, date } from "@/lib/format";
 import { SHOPS, shopCsv } from "@/lib/shops";
 import { fits } from "@/lib/charts";
+import { lead as leadOf } from "@/lib/today";
 import { Daily } from "./Daily";
 import { Card, Graph, Ways } from "./Graphs";
+import { Ranks } from "./Ranks";
 import { Icon } from "./icons";
 import { useShop } from "./store";
 import { cx, save } from "./ui";
@@ -66,8 +68,8 @@ function Days({ whole, span, set }: { whole: Span; span: Span | null; set: (s: S
 
 const ANY: Record<string, string> = {};
 function Board({ t }: { t: Table }) {
-  const { view, setView, span, setSpan, look, landed, home, space, setSigning } = useShop(), top = useRef<HTMLDivElement>(null), pairs = useRef<HTMLElement>(null), [color, setColor] = useState(""), [way, setWay] = useState<{ v: View; k: Kind } | null>(null), [side, setSide] = useState("");
-  const found = useMemo(() => findings(t), [t]), all = useMemo(() => measures(t), [t]), whole = useMemo(() => range(t), [t]), day = dayOf(t);
+  const { view, setView, span, setSpan, look, landed, home, space, setSigning } = useShop(), top = useRef<HTMLDivElement>(null), pairs = useRef<HTMLElement>(null), [color, setColor] = useState(""), [way, setWay] = useState<{ v: View; k: Kind } | null>(null), [side, setSide] = useState(""), [more, setMore] = useState(false);
+  const found = useMemo(() => findings(t), [t]), all = useMemo(() => measures(t), [t]), whole = useMemo(() => range(t), [t]), day = dayOf(t), leader = useMemo(() => leadOf(t), [t]);
   const v = view!, only = v.only ?? ANY, picked = Object.entries(only), m = all.find((x) => x.key === v.measure)!, clash = (n: string, x = m) => x.how === "share" && x.column === n;
   // Newest view asked for by the chat or a finding: bring the picture it is about into sight.
   useEffect(() => { if (landed()) (view?.by === day ? top : pairs).current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [view, day, landed]);
@@ -87,7 +89,7 @@ function Board({ t }: { t: Table }) {
   const tiles = [...dims.filter((d) => !d.made), ...dims.filter((d) => d.made && !(week && d.name !== "Month"))].slice(0, 6);
   const by = v.by === day ? dims.find((d) => !d.made)?.name ?? dims[0].name : v.by, and = v.by === day ? undefined : v.and, pair: View = { measure: v.measure, by, ...(and ? { and } : {}) }, cut = but(by, and), at = found.find((f) => same(f.view, { ...pair, only: v.only })), whole2 = { measure: v.measure, by: day ?? "", ...(picked.length ? { only } : {}), as: way?.v === v ? way.k : v.by === day ? v.as : undefined }, word = low(m.name), adds = m.how === "sum" || m.how === "count";
   // Pictures of what is moving, for the side that was chosen.
-  const lead = dims.find((d) => d.name === side)?.name ?? dims.find((d) => !d.made)?.name ?? dims[0].name, lane: View = { measure: v.measure, by: lead }, mine = but(lead), can = here.rows.length ? fits(mine, lane) : [], moving = (["river", "change", "race", "bubbles"] as const).filter((k) => can.includes(k)), NAMES = { river: `${m.name} as a river`, change: "What changed", race: "The race so far", bubbles: "Big, small, and out of line" };
+  const lead = dims.find((d) => d.name === side)?.name ?? dims.find((d) => d.name === leader)?.name ?? dims.find((d) => !d.made)?.name ?? dims[0].name, plain = ["Day of the week", "Time of day"].flatMap((n) => dims.find((d) => d.name === n && n !== lead) ?? []), lane: View = { measure: v.measure, by: lead }, mine = but(lead), can = here.rows.length ? fits(mine, lane) : [], moving = (["river", "change", "race", "bubbles"] as const).filter((k) => can.includes(k)), NAMES = { river: `${m.name} as a river`, change: "What changed", race: "The race so far", bubbles: "Big, small, and out of line" };
   return (
     <div ref={top} className="mx-auto max-w-[1180px] px-4 pb-28 md:px-8">
       <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center gap-2 px-4 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-b before:from-[#eaf1ff] before:from-80% before:to-[#eaf1ff]/0 pb-4 pt-3 md:-mx-8 md:px-8">
@@ -116,9 +118,25 @@ function Board({ t }: { t: Table }) {
           : <p className="text-[15px] leading-[22px] text-dim">Nothing is far enough from the rest to be sure it isn&rsquo;t chance. The pictures below are still yours to explore.</p>}
       </section>
 
+      {here.rows.length > 0 && <section className="mt-12">
+        <Title note="Press any part to look only at that. Every picture follows.">{m.name} by {low(lead)}</Title>
+        <div className="grid items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div className="@container/rank min-w-0 rounded-[20px] bg-white p-4 shadow-[0_0_0_1px_var(--color-line)] md:p-5"><label className="mb-4 flex items-center gap-2 text-[15px] text-dim">Show by<select className="pick !h-9 !text-[15px]" value={lead} onChange={(e) => setSide(e.target.value)}>{dims.map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label><Ranks table={mine} view={lane} max={8} pick={(x) => filter(x, lead)} mark={only[lead]} /></div>
+          {plain.length > 0 && <div className="grid min-w-0 gap-4">{plain.map((d) => <Card key={`${d.name} ${v.measure}`} title={d.name} first="bars" table={but(d.name)} view={{ measure: v.measure, by: d.name }} pick={filter} mark={only[d.name]} max={7} />)}</div>}
+        </div>
+      </section>}
+
+      <section ref={pairs} className="mt-14 scroll-mt-16 rounded-[24px] bg-wash p-5 md:p-7">
+        <Title>Put two sides together</Title>
+        <div className="flex flex-wrap items-center gap-2 text-[16px] text-dim">{m.name} by<select aria-label="Split by" className="pick !h-9 !bg-white !text-[15px]" value={by} onChange={(e) => go({ by: e.target.value, and: and === e.target.value ? undefined : and })}>{dims.map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select>and<select aria-label="And by" className="pick !h-9 !bg-white !text-[15px]" value={and ?? ""} onChange={(e) => go({ by, and: e.target.value || undefined })}><option value="">nothing else</option>{dims.filter((d) => d.name !== by).map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></div>
+        {cut.rows.length > 0 && <><p className="mt-5 max-w-[60ch] text-[clamp(18px,1.6vw,22px)] font-semibold leading-[1.35] tracking-[-0.01em]" aria-live="polite">{at && !span ? at.said : tell(cut, pair)}</p>
+          <div className="mt-5"><Ways table={cut} view={{ ...pair, as: v.as }} set={(as) => go({ by, and, as })} className="mb-4 w-fit bg-white" /><Graph key={`${by} ${and}`} table={cut} view={{ ...pair, as: v.as }} pick={filter} max={8} mark={at?.here.name ?? only[by]} big /></div></>}
+      </section>
+
+      <div className="mt-10 border-t border-line pt-5"><button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="btn big">{more ? "Fewer charts" : "More charts"}<Icon name="fold" size={18} className={cx("transition-transform", more && "rotate-180")} /></button>{!more && <p className="mt-2.5 text-[15px] leading-[21px] text-dim">Rivers, races, bubbles, rings and calendars of the same sales.</p>}</div>
+      {more && <div className="enter">
       {moving.length > 0 && <section className="mt-12">
         <Title note="Every chart can be drawn another way with the small buttons.">How it is moving</Title>
-        <label className="mb-4 flex items-center gap-2 text-[16px] text-dim">{m.name} by<select className="pick !h-9 !text-[15px]" value={lead} onChange={(e) => setSide(e.target.value)}>{dims.map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></label>
         <div className="grid gap-4 @min-[760px]:grid-cols-2">{moving.map((k, i) => <div key={`${k} ${lead} ${v.measure}`} className={cx("min-w-0", (k === "river" || (i === moving.length - 1 && (moving.length - (moving[0] === "river" ? 1 : 0)) % 2 === 1)) && "@min-[760px]:col-span-2")}><Card title={NAMES[k]} first={k} table={mine} view={lane} pick={filter} mark={only[lead]} /></div>)}</div>
       </section>}
 
@@ -129,13 +147,7 @@ function Board({ t }: { t: Table }) {
           {week && <div className={cx("min-w-0", tiles.length % 2 === 0 && "@min-[760px]:col-span-2")}><Card title="Day and time" table={here} view={{ measure: v.measure, by: "Day of the week", and: "Time of day" }} /></div>}
         </div>
       </section>}
-
-      <section ref={pairs} className="mt-14 scroll-mt-16 rounded-[24px] bg-wash p-5 md:p-7">
-        <Title>Put two sides together</Title>
-        <div className="flex flex-wrap items-center gap-2 text-[16px] text-dim">{m.name} by<select aria-label="Split by" className="pick !h-9 !bg-white !text-[15px]" value={by} onChange={(e) => go({ by: e.target.value, and: and === e.target.value ? undefined : and })}>{dims.map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select>and<select aria-label="And by" className="pick !h-9 !bg-white !text-[15px]" value={and ?? ""} onChange={(e) => go({ by, and: e.target.value || undefined })}><option value="">nothing else</option>{dims.filter((d) => d.name !== by).map((d) => <option key={d.name} value={d.name}>{low(d.name)}</option>)}</select></div>
-        {cut.rows.length > 0 && <><p className="mt-5 max-w-[60ch] text-[clamp(18px,1.6vw,22px)] font-semibold leading-[1.35] tracking-[-0.01em]" aria-live="polite">{at && !span ? at.said : tell(cut, pair)}</p>
-          <div className="mt-5"><Ways table={cut} view={{ ...pair, as: v.as }} set={(as) => go({ by, and, as })} className="mb-4 w-fit bg-white" /><Graph key={`${by} ${and}`} table={cut} view={{ ...pair, as: v.as }} pick={filter} max={8} mark={at?.here.name ?? only[by]} big /></div></>}
-      </section>
+      </div>}
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-[15px] leading-[21px]">
         {!space.sample && !home && <p className="rounded-[14px] bg-warn-soft px-4 py-3">This file is only in this browser. {BACKEND && <button type="button" className="font-semibold underline underline-offset-3" onClick={() => setSigning("new")}>Save it to my account</button>}</p>}
