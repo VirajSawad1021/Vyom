@@ -8,6 +8,7 @@ import { findings, groupsOf, measures, readTable, type Table, type View } from "
 import type { Span } from "@/lib/board";
 import { parse, put, type Pinned, type Talk } from "@/lib/chats";
 import { decide, owed, type Decision, type Payout, type Scenario, type Store } from "@/lib/engine";
+import { readExcel } from "@/lib/excel";
 import { count, rs } from "@/lib/format";
 import { reply } from "@/lib/reply";
 import { sampleStore } from "@/lib/sample";
@@ -149,8 +150,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
     try {
       if (home && home.user.role !== "owner") throw new Error("Only the owner can add files. You can add sales under Records.");
       if (f.size > 10_000_000) throw new Error("This file is over 10 MB. Export a shorter period and try again.");
-      if (/\.xlsx?$/i.test(f.name)) throw new Error("This is an Excel file. In Excel, choose Save as and pick CSV, then try again.");
-      await addText({ name: f.name.replace(/\.[^.]+$/, ""), csv: await f.text() });
+      await addText({ name: f.name.replace(/\.[^.]+$/, ""), csv: /\.xls[xm]?$/i.test(f.name) ? await readExcel(await f.arrayBuffer()) : await f.text() });
     } catch (e) { oops(e); }
   };
   const addText = async (d: { name: string; csv: string }) => {

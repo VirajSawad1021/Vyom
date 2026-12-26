@@ -36,7 +36,7 @@ export function Empty() {
   return (
     <div className="mx-auto flex min-h-full max-w-[640px] flex-col items-center justify-center px-5 py-10 text-center">
       <h1 className="text-[clamp(32px,4vw,52px)] font-semibold leading-[1.05] tracking-[-0.02em]">{home ? `Let's look at ${home.user.shop}` : "Let's look at your business"}</h1>
-      <p className="mt-4 max-w-[44ch] text-[18px] leading-[26px] text-dim">Add a sales file from your till or a spreadsheet, saved as CSV. Vyom reads the columns itself, so there is nothing to set up.</p>
+      <p className="mt-4 max-w-[44ch] text-[18px] leading-[26px] text-dim">Add a sales file from your till or a spreadsheet, as Excel or CSV. Vyom reads the columns itself, so there is nothing to set up. No till? Note your sales under Records.</p>
       <label htmlFor="sales-file" className="mt-8 flex w-full cursor-pointer flex-col items-center gap-3 rounded-[20px] border-2 border-dashed border-[#9db3e6] bg-white/70 px-6 py-11 text-[17px] transition-colors hover:border-go hover:bg-white"><span className="grid h-13 w-13 place-items-center rounded-full bg-go text-white"><Icon name="up" size={24} /></span><b className="font-semibold">Choose a file</b><span className="text-dim">or drop it anywhere here</span></label>
       <p className="mt-7 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[16px]"><span className="text-dim">Or open a made-up one:</span>{SHOPS.map((s) => <button key={s.id} type="button" className="font-semibold text-go hover:underline" onClick={() => openSample(s.id)}>{s.kind}</button>)}</p>
     </div>

@@ -41,9 +41,21 @@ function dates(cells: string[]) {
 }
 const tidy = (s: string) => { const t = s.replace(/[_\s]+/g, " ").trim(); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
 
+const TOTAL = /^(grand\s*|sub\s*-?\s*|net\s*)?totals?\b[\s:]*$/i;
+/** Takes off what a till adds round the table: a title above the headings, and totals below the last sale. */
+function trimmed(rows: string[][]) {
+  const filled = (r: string[]) => r.filter(Boolean).length, sizes = rows.slice(0, 200).map(filled).sort((a, b) => a - b), usual = sizes[Math.floor(sizes.length / 2)] ?? 0;
+  // The headings are the first line about as full as the rest, and they are words.
+  const at = rows.slice(0, 15).findIndex((r) => filled(r) >= Math.max(2, usual * 0.7) && r.filter((c) => number(c) !== null).length <= filled(r) / 3);
+  const out = at > 0 ? rows.slice(at) : rows;
+  while (out.length > 3 && filled(out.at(-1)!) < usual && out.at(-1)!.some((c) => TOTAL.test(c))) out.pop();
+  return out;
+}
+
 export function readTable(text: string, name: string, about: Partial<Pick<Table, "what" | "currency" | "sample">> = {}): Table {
-  const first = text.slice(0, text.indexOf("\n") + 1 || undefined), sep = [",", ";", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0];
-  const [head, ...body] = parseCsv(text, sep);
+  // A till often puts its own name and the dates above the headings, so the first lines together show what separates the columns.
+  const first = text.split("\n", 12), most = (c: string) => Math.max(...first.map((l) => l.split(c).length)), sep = [",", ";", "\t"].sort((a, b) => most(b) - most(a))[0];
+  const [head, ...body] = trimmed(parseCsv(text, sep));
   if (!head || head.length < 2) throw new Error("This doesn't look like a table. Save it as CSV with one heading for each column.");
   if (body.length < 2) throw new Error("This file has headings but not enough rows to compare.");
   if (body.length > MAX_ROWS) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString("en-IN")} rows. Export a shorter period and try again.`);
@@ -68,6 +80,9 @@ export function readTable(text: string, name: string, about: Partial<Pick<Table,
     if (full.filter((c) => /^\d{1,2}:\d{2}/.test(c)).length >= most) { if (!columns.some((c) => c.name === TIME)) add({ name: TIME, kind: "group", made: true }, cells.map((c) => clock(c) ?? NONE)); return; }
     const different = new Set(full).size, id = /(^|\s)(id|no|number|code|phone|mobile|invoice|ref|barcode)$/i.test(n);
     const ns = cells.map(number);
+    // Whole numbers that only ever go up by one, or down by one, count the bills. Adding them up means nothing.
+    const run = ns.filter((x) => x !== null), counts = different > 10 && /^(bill|receipt|order|invoice|sale|transaction|ticket|token|serial|sr|sl|s\.? ?n|row|line)\b|^#/i.test(n) && [1, -1].some((d) => run.every((x, j) => Number.isInteger(x) && (!j || x === run[j - 1] || x === run[j - 1] + d)));
+    if (counts && full.length === run.length) return void left.push(n);
     if (!id && ns.filter((x) => x !== null).length >= most) { currency ||= full.find((c) => /[$₹€£]|rs/i.test(c))?.match(/[$₹€£]|rs\.?/i)?.[0] ?? ""; return add({ name: n, kind: "number" }, ns); }
     // A column that is different on almost every row names the row. It can't group anything.
     if (different < 2 || different > (id ? full.length / 2 : Math.max(12, full.length / 2))) return void left.push(n);
