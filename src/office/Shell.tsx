@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { SHOPS } from "@/lib/shops";
 import { BACKEND } from "@/lib/edition";
 import type { FileInfo } from "@/lib/home";
@@ -26,14 +26,16 @@ const OPEN: Record<Role, readonly string[]> = { owner: PLACES.map(([to]) => to),
 
 /** A button with a small panel under it. Escape, or a press anywhere else, closes it. */
 function Menu({ label, face, right, up, children }: { label: string; face: React.ReactNode; right?: boolean; /** Opens upwards beside the menu on a wide screen. */ up?: boolean; children: (close: () => void) => React.ReactNode }) {
-  const [on, setOn] = useState(false), ref = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false), ref = useRef<HTMLDivElement>(null), id = useId();
+  // Closing from inside the panel leaves the press on the button that opened it, so the keyboard has somewhere to carry on from.
+  const shut = useCallback(() => { setOn(false); document.getElementById(id)?.focus(); }, [id]);
   useEffect(() => {
     if (!on) return;
-    const away = (e: PointerEvent) => { if (!ref.current!.contains(e.target as Node)) setOn(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOn(false); ref.current!.querySelector("button")!.focus(); } };
+    const away = (e: PointerEvent) => { if (!ref.current!.contains(e.target as Node)) setOn(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape") shut(); };
     addEventListener("pointerdown", away); addEventListener("keydown", key);
     return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", key); };
-  }, [on]);
-  return <div ref={ref} className="relative min-w-0"><button type="button" aria-label={label} aria-expanded={on} onClick={() => setOn(!on)} className="flex w-full max-w-full items-center">{face}</button>{on && <div className={cx("enter absolute z-50 w-[min(320px,calc(100vw-32px))] rounded-[14px] bg-white p-2 shadow-[0_0_0_1px_rgb(11_23_56/.07),0_24px_60px_-12px_rgb(11_23_56/.35)]", right ? "right-0" : "left-0 max-sm:-left-16", up ? "max-lg:top-[calc(100%+8px)] lg:bottom-[calc(100%+8px)] lg:left-0 lg:right-auto" : "top-[calc(100%+8px)]")}>{children(() => setOn(false))}</div>}</div>;
+  }, [on, shut]);
+  return <div ref={ref} className="relative min-w-0"><button id={id} type="button" aria-label={label} aria-expanded={on} onClick={() => setOn(!on)} className="flex w-full max-w-full items-center">{face}</button>{on && <div className={cx("enter absolute z-50 w-[min(320px,calc(100vw-32px))] rounded-[14px] bg-white p-2 shadow-[0_0_0_1px_rgb(11_23_56/.07),0_24px_60px_-12px_rgb(11_23_56/.35)]", right ? "right-0" : "left-0 max-sm:-left-16", up ? "max-lg:top-[calc(100%+8px)] lg:bottom-[calc(100%+8px)] lg:left-0 lg:right-auto" : "top-[calc(100%+8px)]")}>{children(shut)}</div>}</div>;
 }
 const Row = ({ icon, on, children, ...rest }: { icon?: IconName; on?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" className={cx("flex min-h-11 w-full items-center gap-3 rounded-[9px] px-3 text-left text-[15px] font-medium hover:bg-wash", on && "bg-sky/70 hover:bg-sky")} {...rest}>{icon && <Icon name={icon} size={18} className="shrink-0 text-dim" />}<span className="min-w-0 flex-1 truncate">{children}</span>{on && <Icon name="check" size={17} className="shrink-0 text-go" />}</button>;
 
