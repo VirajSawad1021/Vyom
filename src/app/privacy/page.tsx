@@ -23,7 +23,7 @@ const PARTS: [string, React.ReactNode[]][] = [
   ["If you connect another AI", ["You can create a key that lets an AI app you choose ask Vyom about your business. That app then receives the answers, under its own privacy terms. You can turn the key off at any time."]],
   ["Who else handles it", [
     "Supabase stores accounts and their data, in Mumbai, India. Vercel runs the website and, like most hosts, keeps short technical logs. ElevenLabs, Hugging Face and the companies that run its models handle only what is described above.",
-    "Vyom doesn't sell your data, show ads or use tracking cookies. Its cookies only keep you signed in.",
+    "Vyom doesn't sell your data, show ads or use tracking cookies. Its cookies only keep you signed in and remember how wide you like the menu.",
   ]],
   ["Deleting your data", [
     "Open your account menu in Vyom and choose Delete account. For an owner, this deletes the business, its files, sales and photos, and the sign-ins of the team. For a team member, it deletes their sign-in, while the sales they added stay with the business.",

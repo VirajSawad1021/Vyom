@@ -30,7 +30,7 @@ export function Steps({ steps, done, dark }: { steps: Step[]; done: number; dark
 }
 
 /** One question and its answer: the words, the picture they come from, and how it was worked out. */
-function Turn({ a, last, split, on, show }: { a: Asked; last: boolean; split?: boolean; on?: boolean; show?: (id: number) => void }) {
+function Turn({ a, last, split, wide, on, show }: { a: Asked; last: boolean; split?: boolean; wide?: boolean; on?: boolean; show?: (id: number) => void }) {
   const { look } = useShop(), path = usePathname(), { q, got, done, table } = a, over = done > got.steps.length, [as, setAs] = useState<Kind | undefined>(got.view?.as), v = got.view && { ...got.view, as };
   return (
     <li data-last={last || undefined} className="space-y-3.5">
@@ -43,7 +43,7 @@ function Turn({ a, last, split, on, show }: { a: Asked; last: boolean; split?: b
           {v ? <button type="button" onClick={() => look(v)} className={cx(split && "lg:hidden", "flex min-h-8 items-center gap-1.5 font-semibold text-go hover:underline")}>See it on the dashboard<Icon name="arrow" size={16} /></button> : got.steps.length > 0 && path !== "/shop/cash" && <Link href="/shop/cash" className="flex min-h-8 w-fit items-center gap-1.5 font-semibold text-go hover:underline">See it on Cash<Icon name="arrow" size={16} /></Link>}
           {got.steps.length > 0 && <details className="group text-[14px] leading-[20px]"><summary className="inline-flex min-h-8 list-none items-center gap-1 text-dim hover:text-ink [&::-webkit-details-marker]:hidden">How I got this<Icon name="fold" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="pt-3"><Steps steps={got.steps} done={got.steps.length} /><p className="mt-3 text-dim">{got.guessed ? "A language model on Hugging Face put your question in simpler words. It saw your column names, not your sales. The figures come from Vyom's written rules." : "Vyom follows written rules here, not a language model, so the same question always gets the same answer."}</p></div></details>}
         </div>
-        {v && table && <div className={cx("min-w-0 rounded-[18px] bg-white p-3.5 shadow-[0_0_0_1px_var(--color-line)]", split && "lg:hidden")}><Ways table={table} view={v} set={setAs} className="mb-3 w-fit bg-wash" /><Graph table={table} view={v} small max={5} /></div>}
+        {v && table && <div className={cx("min-w-0 rounded-[18px] bg-white p-3.5 shadow-[0_0_0_1px_var(--color-line)]", split && "lg:hidden")}><Ways table={table} view={v} set={setAs} className="mb-3 w-fit bg-wash" /><Graph table={table} view={v} small={!wide} max={wide ? 8 : 5} /></div>}
       </div>}
     </li>
   );
@@ -52,17 +52,25 @@ function Turn({ a, last, split, on, show }: { a: Asked; last: boolean; split?: b
 const chip = "rounded-full bg-white px-4 py-2.5 text-left text-[15px] font-medium leading-[20px] shadow-[0_0_0_1px_var(--color-line)] transition-[background-color,box-shadow] hover:bg-sky hover:shadow-none";
 const idle = (log: Asked[]) => { const last = log.at(-1); return !last || last.done > last.got.steps.length; };
 
-/** Everything asked so far, or somewhere to start. In the workspace the charts are drawn beside it, so `split` leaves them out where there is room for that. */
-export function Thread({ split, shown, show }: { split?: boolean; shown?: number; show?: (id: number) => void }) {
-  const { data, log, ask, plan, side } = useShop(), path = usePathname(), feed = useRef<HTMLDivElement>(null), last = log.at(-1), over = idle(log), cash = path === "/shop/cash", small = !split && !side;
-  const start = cash ? (plan === "sample" ? MONEY : plan ? OWN_MONEY : []) : data ? [...questions(data), ...(split && plan === "sample" ? [MONEY[0]] : [])] : [], chips = (l: string[]) => <div className="flex flex-wrap gap-2">{l.map((q) => <button key={q} type="button" disabled={!over} onClick={() => void ask(q)} className={chip}>{q}</button>)}</div>;
+/** Somewhere to start, for what is open. */
+export function useStarts() {
+  const { data, plan } = useShop(), path = usePathname();
+  return path === "/shop/cash" ? (plan === "sample" ? MONEY : plan ? OWN_MONEY : []) : data ? [...questions(data), ...(path === "/shop/ask" && plan === "sample" ? [MONEY[0]] : [])] : [];
+}
+export const Chips = ({ list, middle }: { list: string[]; middle?: boolean }) => { const { log, ask } = useShop(), over = idle(log); return <div className={cx("flex flex-wrap gap-2", middle && "justify-center")}>{list.map((q) => <button key={q} type="button" disabled={!over} onClick={() => void ask(q)} className={chip}>{q}</button>)}</div>; };
+
+/** Everything asked so far, or somewhere to start. `page` is the workspace, and `split` means its charts are drawn beside it. */
+export function Thread({ page, split, shown, show }: { page?: boolean; split?: boolean; shown?: number; show?: (id: number) => void }) {
+  const { data, log, side } = useShop(), cash = usePathname() === "/shop/cash", feed = useRef<HTMLDivElement>(null), last = log.at(-1), over = idle(log), small = !page && !side, start = useStarts();
   // The newest question stays at the top, so its answer is read from the start.
   useEffect(() => { const box = feed.current, turn = box?.querySelector<HTMLElement>("li[data-last]"); if (box && turn) box.scrollTo({ top: turn.offsetTop - 16 }); }, [log.length, over]);
   return (
-    <div ref={feed} className="relative min-h-0 flex-1 overflow-y-auto px-4.5 pb-3 pt-4 text-[15px] leading-[21px] [scrollbar-width:thin]" aria-live="polite">
-      {!log.length ? <div className={cx(!small && "flex min-h-full flex-col justify-end")}>{split && <div className="mb-5"><Face size={84} follow /></div>}<p className={cx("font-semibold tracking-[-0.016em]", small ? "text-[19px] leading-[25px]" : "text-[26px] leading-[32px]")}>{cash ? "Ask about your money" : data ? `Ask anything about ${data.name}` : "Add a sales file, then ask away"}</p>{start.length > 0 && <><p className="mb-3.5 mt-1 text-dim">Type it, say it, or start with one of these.</p>{chips(small ? start.slice(0, 4) : start)}</>}</div>
-        : <><ul className="space-y-8">{log.map((a, i) => <Turn key={a.id} a={a} last={i === log.length - 1} split={split} on={shown === a.id} show={show} />)}</ul></>}
-      {last && over && last.got.next.length > 0 && <div className="enter mt-5">{chips(last.got.next.slice(0, small ? 2 : 3))}</div>}
+    <div ref={feed} className={cx("relative min-h-0 flex-1 overflow-y-auto pb-3 pt-4 text-[15px] leading-[21px] [scrollbar-width:thin]", page ? "px-4 md:px-7" : "px-4.5")} aria-live="polite">
+      <div className={cx(page && "mx-auto max-w-[760px]", !log.length && !small && "flex min-h-full flex-col justify-end")}>
+        {!log.length ? <><p className={cx("font-semibold tracking-[-0.016em]", small ? "text-[19px] leading-[25px]" : "text-[26px] leading-[32px]")}>{cash ? "Ask about your money" : data ? `Ask anything about ${data.name}` : "Add a sales file, then ask away"}</p>{start.length > 0 && <><p className="mb-3.5 mt-1 text-dim">Type it, say it, or start with one of these.</p><Chips list={small ? start.slice(0, 4) : start} /></>}</>
+          : <ul className="space-y-8">{log.map((a, i) => <Turn key={a.id} a={a} last={i === log.length - 1} split={split} wide={page} on={shown === a.id} show={show} />)}</ul>}
+        {last && over && last.got.next.length > 0 && <div className="enter mt-5"><Chips list={last.got.next.slice(0, small ? 2 : 3)} /></div>}
+      </div>
     </div>
   );
 }

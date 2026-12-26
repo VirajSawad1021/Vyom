@@ -145,6 +145,10 @@
 .flash { animation: flash 0.9s ease-out; }
 .agent-spot { outline: 2px solid var(--color-lit); outline-offset: 6px; border-radius: 6px; }
 .drift { animation: drift 60s linear infinite; }
+/* The menu slides when it folds, and follows the pointer exactly while it is pulled. */
+.menu-bar { transition: width 0.22s var(--ease-settle); }
+[data-pulling], [data-pulling] * { cursor: col-resize !important; user-select: none; }
+[data-pulling] .menu-bar { transition: none; }
 dialog.sheet[open] { animation: sheet 0.28s var(--ease-settle); }
 dialog.sheet-left[open] { animation: sheet-left 0.24s var(--ease-settle); }
 dialog.call { background: radial-gradient(120% 90% at 50% 0%, #2f6bff 0%, #1746c9 42%, #0b1738 100%); }
