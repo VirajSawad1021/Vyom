@@ -27,6 +27,8 @@ npm run dev
 
 Open http://localhost:3400 for the home page, or http://localhost:3400/shop for the app.
 
+The [setup guide](docs/setup.md) covers each step on Windows, macOS and Linux, and fixes for common problems.
+
 To connect Claude Code while it runs:
 
 ```
