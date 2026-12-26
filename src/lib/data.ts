@@ -19,7 +19,9 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const BAD = /cancel|return|refund|sent back|no.?show|wast|expir|spoil|void|fail|reject|damag|unpaid|missed|lost/i;
 const MAX_ROWS = 50_000;
 
-const number = (s: string) => {
+const number = (cell: string) => {
+  // "500/-" is how prices are often written by hand in Nepal and India. It means exactly 500.
+  const s = cell.replace(/\s*\/-(?=\)?$)/, "");
   // "12,50" could be a decimal comma, so it is not guessed at.
   if (/^\D*\d+,\d{1,2}$/.test(s)) return null;
   const t = s.replace(/^\((.*)\)$/, "-$1").replace(/rs\.?|npr|inr|usd|[$₹€£%,\s]/gi, "");

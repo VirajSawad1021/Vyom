@@ -41,6 +41,15 @@ test("files that can't be compared say why", () => {
   assert.throws(() => readTable("a,b\n", "x"), /not enough rows/);
   assert.throws(() => readTable("Id,Amount\n1,5\n2,6\n3,7\n", "x"), /nothing to compare by/);
 });
+test("amounts written as 500/- are numbers", () => {
+  const t = readTable('Item,Price,Size\nTea,500/-,5/6\nMilk,"Rs. 1,500/-",5/6\nTea,(200/-),7/8\nMilk,250 /-,7/8\n', "x");
+  assert.deepEqual(t.rows.map((r) => r.Price), [500, 1500, -200, 250]);
+  assert.equal(t.currency, "Rs.");
+  assert.equal(split(t, { measure: "sum:Price", by: "Item" }).reduce((x, p) => x + p.value, 0), 2050);
+  // A fraction is not an amount, and "12,50" could still be a decimal comma.
+  assert.equal(t.columns.find((c) => c.name === "Size")!.kind, "group");
+  assert.ok(!readTable('Item,Price\nTea,"12,50/-"\nTea,"13,50/-"\nMilk,"12,50/-"\n', "x").columns.some((c) => c.kind === "number"));
+});
 test("a split and its cross add up to the whole", () => {
   for (const s of SHOPS) {
     const t = shopTable(s.id), [a, b] = t.columns.filter((c) => c.kind === "group").map((c) => c.name), m = measures(t).find((x) => x.how === "sum")!, total = t.rows.reduce((x, r) => x + Number(r[m.column!]), 0);
