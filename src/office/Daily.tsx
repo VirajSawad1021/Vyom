@@ -56,7 +56,7 @@ export function Daily({ table, measure, only, span, color, pick, small }: { tabl
           </div>}
         </div>
       </div>
-      {ahead && !small && <p className="mt-3 text-[14px] leading-[20px] text-dim"><i className="mr-2 inline-block h-3 w-3 align-[-1px] rounded-[3px] border-[1.5px] border-dashed border-[#7f9cf0] bg-sky/70" />The next seven days, {ahead.simple === undefined ? "from the pattern of past weeks" : "learned from your past sales"}: about <b className="font-semibold text-ink">{show(table, m, Math.round(next.reduce((s, d) => s + d.value, 0)))}</b>. Tried on the last two weeks, it was off by {Math.round(ahead.miss * 100)}% a day{ahead.simple !== undefined && `, against ${Math.round(ahead.simple * 100)}% for the plain weekly pattern`}.</p>}
+      {ahead && !small && <p className="mt-3 text-[14px] leading-[20px] text-dim"><i className="mr-2 inline-block h-3 w-3 align-[-1px] rounded-[3px] border-[1.5px] border-dashed border-[#7f9cf0] bg-sky/70" />The next seven days, {ahead.simple === undefined ? "from the pattern of past weeks" : "from the model that did best on your past sales"}: about <b className="font-semibold text-ink">{show(table, m, Math.round(next.reduce((s, d) => s + d.value, 0)))}</b>. Tried on the last two weeks, it was off by {Math.round(ahead.miss * 100)}% a day{ahead.simple !== undefined && `, against ${Math.round(ahead.simple * 100)}% for the plain weekly pattern`}.</p>}
     </figure>
   );
 }

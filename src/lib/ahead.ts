@@ -2,8 +2,8 @@ import { forecast, type Ahead, type Day } from "./board.ts";
 import { BACKEND } from "./edition.ts";
 import { addDays } from "./engine.ts";
 
-/** From about fourteen weeks on, a model trained on the shop's own past gets to compete with the pattern of the week. */
-export const ENOUGH = 98, MOST = 730;
+/** From ten weeks on, trained models get to compete with the pattern of the week. Which one wins is worked out in forecast/models.py. */
+export const ENOUGH = 70, MOST = 730;
 export type Found = { way: "simple" } | { way: "trained"; miss: number; simple: number; repeat: number; days: { value: number; low: number; high: number }[] };
 
 const known = new Map<string, Found>(), wanted = new Map<string, number[]>(), tell = new Set<() => void>();

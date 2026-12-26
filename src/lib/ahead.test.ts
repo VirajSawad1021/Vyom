@@ -15,7 +15,7 @@ test("the simple sum is the same here and in the Python forecaster", () => {
   assert.deepEqual(got.days.map((d) => +d.value.toFixed(4)), [21.9217, 22.9217, 23.9217, 24.9217, 25.9217, 26.9217, 27.9217]);
 });
 test("a short history never asks the forecaster", async () => {
-  ahead(made(90));
+  ahead(made(69));
   assert.equal(await learn(async () => assert.fail("asked")), false);
 });
 test("with the forecaster off, or when the simple way wins, the simple forecast stays", async () => {
@@ -25,14 +25,14 @@ test("with the forecaster off, or when the simple way wins, the simple forecast 
 });
 test("a winning model takes over, for the chart and the chat alike", async () => {
   const csv = "Date,Item,Total\n" + made(120, 2).map((d) => `${d.day},Tea,${d.value}`).join("\n"), t = readTable(csv, "x"), q = "What will next week look like?";
-  assert.doesNotMatch(askData(t, q)!.say, /learned/);
+  assert.doesNotMatch(askData(t, q)!.say, /trained model/);
   let told = 0; const stop = watch(() => told++), was = learned();
   assert.equal(await learn(async (v) => { assert.equal(v.length, 120); return won; }), true);
   stop();
   assert.deepEqual([told, learned() - was], [1, 1]);
   const a = askData(t, q)!;
   assert.match(a.say, /about 721 .*off by 8% a day/i);
-  assert.match(a.steps.at(-1)!.found, /learned from your past sales/);
+  assert.match(a.steps.at(-1)!.found, /did best on your past sales/);
 });
 test("a model that was far off gives no forecast", async () => {
   const d = made(120, 3); ahead(d);
