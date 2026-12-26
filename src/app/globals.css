@@ -31,6 +31,10 @@
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The river of sales is a long scroll scene, or a plain section where motion or WebGL is missing. */
+@custom-variant live { @media (prefers-reduced-motion: no-preference) { &:where(:not([data-flat], [data-flat] *)) { @slot; } } }
+@custom-variant flat { &:where([data-flat], [data-flat] *) { @slot; } @media (prefers-reduced-motion: reduce) { @slot; } }
+
 @layer base {
   html { color: var(--color-ink); background: var(--color-page); -webkit-font-smoothing: antialiased; }
   body { font-size: 16px; line-height: 1.5; text-rendering: optimizeLegibility; }
@@ -96,6 +100,10 @@
 .fill:hover { background-color: #d3e1ff; }
 .sky-top main { scrollbar-width: thin; scrollbar-color: #b9c7e6 transparent; }
 .scrollless { scrollbar-width: none; }
+/* The charts of the river scene are drawn by dots; without them, the same boxes are filled in. */
+[data-flat] [data-fill] { background: var(--hue); }
+[data-flat] [data-ring] { mask: radial-gradient(closest-side, transparent 61%, #000 62%); }
+@media (prefers-reduced-motion: reduce) { [data-fill] { background: var(--hue); } [data-ring] { mask: radial-gradient(closest-side, transparent 61%, #000 62%); } }
 .page-head { background: linear-gradient(var(--color-page) 45%, transparent); transition: color 0.3s; }
 .page-head-button { background: var(--color-ink); color: #fff; }
 .page-head.on-dark { background: none; color: #fff; }
@@ -103,6 +111,26 @@
 /* Room for the tails of letters like y and p while a heading rises into view. */
 .split-line-mask { padding-bottom: 0.18em; margin-bottom: -0.18em; }
 
+/* The orb: a ball of sky with two eyes. */
+.orb { position: relative; display: block; flex-shrink: 0; border-radius: 50%; background: radial-gradient(circle at 32% 22%, #f1f7ff, #9cc0ff 26%, #2f63f0 62%, #1238b8); box-shadow: 0 10px 26px -8px rgb(29 79 224 / 0.7), inset 0 -6px 14px rgb(8 24 100 / 0.35); }
+.orb::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 72% 70%, rgb(120 226 255 / 0.75), transparent 42%), radial-gradient(circle at 22% 64%, rgb(150 130 255 / 0.6), transparent 40%); animation: orb-turn 12s linear infinite; }
+.orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--color-lit); opacity: 0; }
+.orb-eyes { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 17%; transform: translate(var(--ex, 0), var(--ey, 0)); transition: transform 0.18s ease-out; }
+.orb-eyes i { width: 11%; height: 27%; border-radius: 99px; background: #fff; animation: orb-blink 5.2s infinite; }
+.orb[data-mood="thinking"]::before { animation-duration: 1.3s; }
+.orb[data-mood="thinking"] .orb-eyes { transform: translate(7%, -9%); }
+.orb[data-mood="listening"]::after { animation: orb-ring 1.3s ease-out infinite; }
+.orb[data-mood="listening"] .orb-eyes i { height: 34%; }
+.orb[data-mood="talking"] .orb-eyes i { animation: orb-talk 0.34s ease-in-out infinite alternate; }
+.orb-button { transition: transform 0.2s var(--ease-settle); cursor: grab; }
+.orb-button:hover { transform: scale(1.06); }
+.orb-button:active { transform: scale(0.97); cursor: grabbing; }
+.orb-hint { position: absolute; right: calc(100% + 10px); top: 50%; padding: 9px 15px; border-radius: 18px 18px 4px 18px; background: #fff; box-shadow: 0 0 0 1px rgb(11 23 56 / 0.08), 0 10px 30px -10px rgb(11 23 56 / 0.4); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-50%); animation: orb-hint 6s 0.8s var(--ease-settle); }
+@keyframes orb-turn { to { transform: rotate(360deg); } }
+@keyframes orb-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes orb-talk { from { transform: scaleY(0.55); } }
+@keyframes orb-ring { from { opacity: 0.9; } to { opacity: 0; transform: scale(1.5); } }
+@keyframes orb-hint { 0% { opacity: 0; } 8%, 88% { opacity: 1; } }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
 @keyframes sheet { from { transform: translateX(32px); opacity: 0; } }
 @keyframes bar-up { from { transform: scaleY(0); } }
@@ -117,6 +145,7 @@
 .agent-spot { outline: 2px solid var(--color-lit); outline-offset: 6px; border-radius: 6px; }
 .drift { animation: drift 60s linear infinite; }
 dialog.sheet[open] { animation: sheet 0.28s var(--ease-settle); }
+dialog.call { background: radial-gradient(120% 90% at 50% 0%, #2f6bff 0%, #1746c9 42%, #0b1738 100%); }
 dialog::backdrop { background: rgb(11 23 56 / 0.42); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -124,13 +153,14 @@ dialog::backdrop { background: rgb(11 23 56 / 0.42); }
 }
 
 /* The cube: four sides and a lid, sized by its own width. */
+@property --turn { syntax: "<number>"; inherits: true; initial-value: 0; }
 .cube-room { container-type: inline-size; }
-.cube { --w: min(74cqw, 430px, 54svh); --h: calc(var(--w) * 0.98); position: relative; width: var(--w); height: var(--h); margin: calc(var(--w) * 0.24) auto 0; transform-style: preserve-3d; --turn: 0; transform: perspective(1500px) translateZ(calc(var(--w) * -0.5)) rotateX(-17deg) rotateY(calc(var(--turn) * -90deg - 24deg)); }
+.cube { --w: min(74cqw, 430px, 54svh); --h: calc(var(--w) * 0.98); position: relative; width: var(--w); height: var(--h); margin: calc(var(--w) * 0.24) auto 0; transform-style: preserve-3d; transition: --turn 0.8s var(--ease-settle); transform: perspective(1500px) translateZ(calc(var(--w) * -0.5)) rotateX(-17deg) rotateY(calc(var(--turn) * -90deg - 24deg)); }
 .cube-side, .cube-top { position: absolute; inset: 0; backface-visibility: hidden; color: #fff; }
 .cube-side { padding: calc(var(--w) * 0.07); overflow: hidden; background: color-mix(in oklab, var(--color-night), var(--color-go) calc(var(--i) * 7%)); transform: rotateY(calc(var(--i) * 90deg)) translateZ(calc(var(--w) / 2)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
 .cube-top { height: var(--w); display: grid; place-content: center; text-align: center; background: var(--color-go); transform: translateY(calc(var(--w) / -2)) rotateX(90deg); }
 /* The lid is fixed to the box. Only its words turn, so they stay readable. */
-.cube-top > div { transform: rotate(calc(var(--turn) * 90deg)); }
+.cube-top > div { transform: rotate(calc(var(--turn) * -90deg)); }
 @container (max-width: 480px) { .cube { --h: calc(var(--w) * 1.36); } }
 .pulse-in, .pulse-ask { stroke-dasharray: 26 200; stroke-dashoffset: 26; }
 .works[data-live="true"] .pulse-in { animation: pulse-in 1.5s linear infinite; }

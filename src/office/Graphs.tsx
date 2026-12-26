@@ -10,7 +10,7 @@ import { SplitChart } from "./Chart";
 import { Daily, HUES, REST } from "./Daily";
 import { cx } from "./ui";
 
-type Props = { table: Table; view: View; pick?: (value: string, by: string) => void; pickDay?: (s: Span) => void; mark?: string; small?: boolean };
+type Props = { table: Table; view: View; pick?: (value: string, by: string) => void; pickDay?: (s: Span) => void; mark?: string; small?: boolean; big?: boolean };
 const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s), pct = (n: number) => `${Math.round(n * 100)}%`, TAU = Math.PI * 2;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (t: number) => 1 - (1 - t) ** 4;
 const hue = (i: number, name: string) => (name === OTHERS ? REST : HUES[i] ?? REST);
@@ -45,9 +45,9 @@ const arc = (r0: number, r1: number, a: number, b: number) => {
   return `M${p(r1, a)}A${r1} ${r1} 0 ${big} 1 ${p(r1, e)}L${p(r0, e)}A${r0} ${r0} 0 ${big} 0 ${p(r0, a)}Z`;
 };
 
-function Ring({ table, view, pick, mark, small }: Props) {
+function Ring({ table, view, pick, mark, small, big }: Props) {
   const m = measureOf(table, view.measure), { parts } = useMemo(() => top(table, view, 5), [table, view]), sum = parts.reduce((s, p) => s + p.value, 0) || 1, { box, now } = useGlide(parts.map((p) => p.value / sum)), [over, setOver] = useState(-1);
-  const at = over >= 0 ? over : parts.findIndex((p) => p.name === mark), focus = parts[at], size = small ? 132 : 188, turns = now.map((_, i) => now.slice(0, i).reduce((x, y) => x + Math.max(0, y), 0));
+  const at = over >= 0 ? over : parts.findIndex((p) => p.name === mark), focus = parts[at], size = small ? 132 : big ? 270 : 188, turns = now.map((_, i) => now.slice(0, i).reduce((x, y) => x + Math.max(0, y), 0));
   return (
     <div ref={box} className={cx("flex flex-wrap items-center gap-y-4", small ? "gap-x-4" : "gap-x-7")} onPointerLeave={() => setOver(-1)}>
       <svg width={size} height={size} viewBox="-100 -100 200 200" role="img" aria-label={`${m.name} by ${low(view.by)}: ${parts.map((p) => `${p.name} ${pct(p.value / sum)}`).join(", ")}.`} className="shrink-0">
@@ -55,7 +55,7 @@ function Ring({ table, view, pick, mark, small }: Props) {
         <text textAnchor="middle" y={-2} className="num fill-ink font-semibold" fontSize={small ? 33 : 30}>{pct((focus ?? parts[0]).value / sum)}</text>
         <text textAnchor="middle" y={19} className="fill-dim" fontSize={small ? 17 : 13.5}>{((n) => (n.length > 14 ? `${n.slice(0, 13)}…` : n))((focus ?? parts[0]).name)}</text>
       </svg>
-      <ul className="min-w-[150px] flex-1">{parts.map((p, i) => <li key={p.name}><button type="button" disabled={!pick || p.name === OTHERS} onPointerEnter={() => setOver(i)} onClick={() => pick?.(p.name, view.by)} className={cx("num flex min-h-9 w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-[15px] disabled:cursor-default", at === i && "bg-wash")}><i className="h-3 w-3 shrink-0 rounded-[4px]" style={{ background: hue(i, p.name) }} /><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span><span className="font-semibold">{show(table, m, p.value)}</span></button></li>)}</ul>
+      <ul className={cx("flex-1", small ? "min-w-[190px]" : "min-w-[150px]", big && "max-w-[440px]")}>{parts.map((p, i) => <li key={p.name}><button type="button" disabled={!pick || p.name === OTHERS} onPointerEnter={() => setOver(i)} onClick={() => pick?.(p.name, view.by)} className={cx("num flex min-h-9 w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-[15px] disabled:cursor-default", at === i && "bg-wash")}><i className="h-3 w-3 shrink-0 rounded-[4px]" style={{ background: hue(i, p.name) }} /><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span><span className="font-semibold">{show(table, m, p.value)}</span></button></li>)}</ul>
     </div>
   );
 }
@@ -139,7 +139,7 @@ function Bubbles({ table, view, pick, mark, small }: Props) {
   const big = small ? 22 : 34, nMax = Math.max(...b.list.map((x) => x.n)) * 1.12, hs = b.list.map((x) => x.high), lo = Math.max(0, Math.min(...hs, b.mean.high) - (Math.max(...hs) - Math.min(...hs)) * 0.25), hi = Math.max(...hs, b.mean.high) + (Math.max(...hs) - lo) * 0.22 + 1e-9, vMax = Math.max(...b.list.map((x) => x.value), 1e-9), L = 14, B = 26, sx = (n: number) => L + big * 0.6 + (n / nMax) * (w - L - big * 1.6), sy = (v: number) => 14 + (1 - (v - lo) / (hi - lo)) * (h - B - 14 - big * 0.6);
   const { box, now } = useGlide(b.list.flatMap((x) => [sx(x.n), sy(x.high), 5 + Math.sqrt(Math.max(0, x.value) / vMax) * (big - 5)]), (i) => [sx(b.mean.n), sy(b.mean.high), 0][i % 3]), at = over >= 0 ? over : b.list.findIndex((x) => x.name === mark), f = b.list[at], ends = b.list.map((x) => ({ x: sx(x.n), y: sy(x.high), r: 5 + Math.sqrt(Math.max(0, x.value) / vMax) * (big - 5) })), loss = b.high.how === "share", what = low(b.high.name);
   // Where two names would sit on top of each other, only the bigger bubble keeps its name until it is pointed at.
-  const spots = ends.reduce<({ right: boolean; x0: number; x1: number; y: number } | null)[]>((l, e, i) => { const long = b.list[i].name.length * 6.8, right = e.x + e.r + 8 + long < w, x0 = right ? e.x + e.r + 5 : e.x - e.r - 5 - long, s = { right, x0, x1: x0 + long, y: e.y }; return [...l, l.some((o) => o && Math.abs(o.y - s.y) < 15 && o.x0 < s.x1 && s.x0 < o.x1) ? null : s]; }, []);
+  const spots = ends.reduce<({ right: boolean; x0: number; x1: number; y: number } | null)[]>((l, e, i) => { const long = b.list[i].name.length * 7.6, right = e.x + e.r + 8 + long < w, x0 = right ? e.x + e.r + 5 : e.x - e.r - 5 - long, s = { right, x0, x1: x0 + long, y: e.y }; return [...l, l.some((o) => o && Math.abs(o.y - s.y) < 15 && o.x0 < s.x1 && s.x0 < o.x1) ? null : s]; }, []);
   return (
     <div ref={wrap}><div ref={box} onPointerLeave={() => setOver(-1)}>
       <svg width={w} height={h} className="block max-w-full" role="group" aria-label={`Each ${low(view.by)} by how many ${table.what} it has and its ${what}.`}>
@@ -147,7 +147,7 @@ function Bubbles({ table, view, pick, mark, small }: Props) {
         <line x1={L} x2={w} y1={sy(b.mean.high)} y2={sy(b.mean.high)} stroke="var(--color-line-2)" strokeDasharray="4 5" /><text x={w - 2} y={sy(b.mean.high) - 6} textAnchor="end" fontSize={12} className="fill-dim">average</text>
         <text x={L + 8} y={12} fontSize={12} className="fill-dim">↑ {loss ? `more ${what}` : `higher ${what}`}</text><text x={w - 2} y={h - 7} textAnchor="end" fontSize={12} className="fill-dim">more {table.what} →</text>
         {b.list.map((x, i) => { const [cx0, cy, r] = now.slice(i * 3, i * 3 + 3), warn = loss && x.high > b.mean.high * 1.15; return <g key={x.name} {...press(pick && (() => pick(x.name, view.by)), `${x.name}: ${x.n} ${table.what}, ${show(table, b.high, x.high)} ${what}`)} onPointerEnter={() => setOver(i)}><circle cx={cx0} cy={cy} r={Math.max(0, r)} fill={warn ? HUES[1] : HUES[0]} fillOpacity={at === i ? 0.95 : at >= 0 ? 0.3 : 0.78} stroke="#fff" strokeWidth={1.5} className="transition-[fill-opacity] duration-200" /></g>; })}
-        {b.list.map((x, i) => { const [cx0, cy, r] = now.slice(i * 3, i * 3 + 3), right = spots[i]?.right ?? cx0 + r + 8 + x.name.length * 6.8 < w; if (!spots[i] && at !== i) return null; return <text key={x.name} x={right ? cx0 + r + 5 : cx0 - r - 5} y={cy + 4} textAnchor={right ? "start" : "end"} fontSize={12.5} pointerEvents="none" className="fill-ink font-medium" stroke="#fff" strokeWidth={3} paintOrder="stroke" opacity={at >= 0 && at !== i ? 0.35 : 1}>{x.name}</text>; })}
+        {b.list.map((x, i) => { const [cx0, cy, r] = now.slice(i * 3, i * 3 + 3), right = spots[i]?.right ?? cx0 + r + 8 + x.name.length * 7.6 < w; if (!spots[i] && at !== i) return null; return <text key={x.name} x={right ? cx0 + r + 5 : cx0 - r - 5} y={cy + 4} textAnchor={right ? "start" : "end"} fontSize={12.5} pointerEvents="none" className="fill-ink font-medium" stroke="#fff" strokeWidth={3} paintOrder="stroke" opacity={at >= 0 && at !== i ? 0.35 : 1}>{x.name}</text>; })}
       </svg>
     </div><Read>{f ? <><Strong>{f.name}</Strong>: {f.n} {table.what}, {show(table, b.high, f.high)} {what}, {show(table, b.size, f.value)}</> : <>A bigger bubble brings more {low(b.size.name)}.{b.more ? ` The top ${b.list.length} are shown.` : ""}</>}</Read></div>
   );
@@ -187,7 +187,7 @@ const DRAW: Partial<Record<Kind, (p: Props) => React.ReactNode>> = { ring: Ring,
 const NONE: Record<string, string> = {};
 export function Graph({ table: whole, view, pick, pickDay, mark, small, max, big }: Props & { max?: number; big?: boolean }) {
   const { table, can } = useMemo(() => { const table = slice(whole, null, view.only ?? NONE); return { table, can: fits(table, view) }; }, [whole, view]), kind = view.as && can.includes(view.as) ? view.as : can[0], Draw = DRAW[kind];
-  if (Draw) return <Draw table={table} view={view} pick={pick} pickDay={pickDay} mark={mark} small={small} />;
+  if (Draw) return <Draw table={table} view={view} pick={pick} pickDay={pickDay} mark={mark} small={small} big={big} />;
   if (kind === "days") return <Daily table={whole} measure={view.measure} only={view.only} small={small} />;
   return <SplitChart table={table} view={view} pick={pick} max={max ?? (small ? 5 : 8)} big={big} mark={mark} />;
 }

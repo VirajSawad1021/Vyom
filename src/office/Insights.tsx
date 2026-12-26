@@ -89,7 +89,7 @@ function Board({ t }: { t: Table }) {
   // Pictures of what is moving, for the side that was chosen.
   const lead = dims.find((d) => d.name === side)?.name ?? dims.find((d) => !d.made)?.name ?? dims[0].name, lane: View = { measure: v.measure, by: lead }, mine = but(lead), can = here.rows.length ? fits(mine, lane) : [], moving = (["river", "change", "race", "bubbles"] as const).filter((k) => can.includes(k)), NAMES = { river: `${m.name} as a river`, change: "What changed", race: "The race so far", bubbles: "Big, small, and out of line" };
   return (
-    <div ref={top} className="mx-auto max-w-[1180px] px-4 pb-16 md:px-8">
+    <div ref={top} className="mx-auto max-w-[1180px] px-4 pb-28 md:px-8">
       <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center gap-2 px-4 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gradient-to-b before:from-[#eaf1ff] before:from-80% before:to-[#eaf1ff]/0 pb-4 pt-3 md:-mx-8 md:px-8">
         <select aria-label="What to show" className="pick !h-9 !bg-white !text-[15px]" value={v.measure} onChange={(e) => measure(e.target.value)}>{all.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</select>
         {periods.length > 0 && <div role="group" aria-label="Which days" className="flex rounded-full bg-white p-0.5">{[0, ...periods].map((n) => <button key={n} type="button" aria-pressed={preset === n} onClick={() => setSpan(n ? last(n) : null)} className={cx("h-8 rounded-full px-3 text-[14px] font-semibold transition-colors", preset === n ? "bg-ink text-white" : "text-dim hover:text-ink")}>{n ? `${n} days` : "All"}</button>)}</div>}
