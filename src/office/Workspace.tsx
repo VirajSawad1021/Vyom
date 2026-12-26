@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { DAY, fits } from "@/lib/charts";
 import { groupsOf, measures, type Kind, type Table, type View } from "@/lib/data";
 import { Chips, Composer, Thread, useStarts } from "./Answer";
-import { Card, Graph, Ways } from "./Graphs";
+import { Card, Graph, Ways, chartName } from "./Graphs";
 import { Empty } from "./Insights";
 import { Grip, useKept } from "./Grip";
 import { Icon } from "./icons";
@@ -63,7 +63,7 @@ function Room({ t }: { t: Table }) {
       <section aria-label="Charts" className="@container min-h-0 min-w-0 flex-1 overflow-y-auto border-l border-line p-4 pb-8 [scrollbar-width:thin] max-lg:hidden xl:p-6">
         {now && view ? <div key={now.id} className="enter rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_var(--color-line)] xl:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3"><h1 className="max-w-[26ch] text-[clamp(22px,2vw,30px)] font-semibold leading-[1.2] tracking-[-0.018em]">{now.q}</h1><div className="flex gap-2"><Small label={pins.some((p) => p.id === now.id) ? "Pinned" : "Pin"} on={pins.some((p) => p.id === now.id)} onClick={() => pin({ id: now.id, q: now.q, view })}><Pin /></Small><Small label="Open on the dashboard" onClick={() => look(view)} /></div></div>
-          <Ways table={now.table!} view={view} set={(k) => { setWays({ ...ways, [now.id]: k }); }} className="mt-4 w-fit bg-wash" />
+          <Ways table={now.table!} view={view} set={(k) => { setWays({ ...ways, [now.id]: k }); }} title={chartName(now.table!, view)} className="mt-4 w-fit bg-wash" />
           <div className="mt-5"><Graph table={now.table!} view={view} big /></div>
         </div> : <><h1 className="px-1 pb-4 pt-2 text-[clamp(22px,2vw,30px)] font-semibold leading-[1.2] tracking-[-0.018em]">{t.name} at a glance<span className="mt-1.5 block text-[16px] font-normal leading-[22px] tracking-normal text-dim">Ask something, and its chart is drawn here.</span></h1><div className="grid gap-4 @min-[720px]:grid-cols-2">{starters(t).map((s) => <Card key={`${t.name} ${s.title} ${s.view.as}`} title={s.title} first={s.view.as} table={t} view={s.view} />)}</div></>}
         {now && !pins.length && <p className="px-1 pt-4 text-[15px] text-dim">Pin a chart to keep it here while you ask the next question.</p>}

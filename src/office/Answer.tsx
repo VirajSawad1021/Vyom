@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Step } from "@/lib/agent";
 import { questions } from "@/lib/ask";
 import type { Kind } from "@/lib/data";
-import { Graph, Ways } from "./Graphs";
+import { Graph, Ways, chartName } from "./Graphs";
 import { Icon } from "./icons";
 import { Face, Orb } from "./Orb";
 import { useShop, type Asked } from "./store";
@@ -43,7 +43,7 @@ function Turn({ a, last, split, wide, on, show }: { a: Asked; last: boolean; spl
           {v ? <button type="button" onClick={() => look(v)} className={cx(split && "lg:hidden", "flex min-h-8 items-center gap-1.5 font-semibold text-go hover:underline")}>See it on the dashboard<Icon name="arrow" size={16} /></button> : got.steps.length > 0 && path !== "/shop/cash" && <Link href="/shop/cash" className="flex min-h-8 w-fit items-center gap-1.5 font-semibold text-go hover:underline">See it on Cash<Icon name="arrow" size={16} /></Link>}
           {got.steps.length > 0 && <details className="group text-[14px] leading-[20px]"><summary className="inline-flex min-h-8 list-none items-center gap-1 text-dim hover:text-ink [&::-webkit-details-marker]:hidden">How I got this<Icon name="fold" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="pt-3"><Steps steps={got.steps} done={got.steps.length} /><p className="mt-3 text-dim">{got.guessed ? "A language model on Hugging Face put your question in simpler words. It saw your column names, not your sales. The figures come from Vyom's written rules." : "Vyom follows written rules here, not a language model, so the same question always gets the same answer."}</p></div></details>}
         </div>
-        {v && table && <div className={cx("min-w-0 rounded-[18px] bg-white p-3.5 shadow-[0_0_0_1px_var(--color-line)]", split && "lg:hidden")}><Ways table={table} view={v} set={setAs} className="mb-3 w-fit bg-wash" /><Graph table={table} view={v} small={!wide} max={wide ? 8 : 5} /></div>}
+        {v && table && <div className={cx("min-w-0 rounded-[18px] bg-white p-3.5 shadow-[0_0_0_1px_var(--color-line)]", split && "lg:hidden")}><Ways table={table} view={v} set={setAs} title={chartName(table, v)} className="mb-3 w-fit bg-wash" /><Graph table={table} view={v} small={!wide} max={wide ? 8 : 5} /></div>}
       </div>}
     </li>
   );
