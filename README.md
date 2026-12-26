@@ -62,7 +62,7 @@ With fourteen weeks of sales or more, an XGBoost model trained on that business'
 
 ## How it is built
 
-Next.js, React, TypeScript and Tailwind CSS. The charts are SVG and the moving dots are drawn on a canvas, without a chart library. The figures come from calculations and written rules in `src/lib`, which the screens, the chat and the MCP server all share.
+Next.js, React, TypeScript and Tailwind CSS. The charts are SVG and the moving dots are drawn on a canvas, without a chart library. The figures come from calculations and written rules in `src/lib`, which the screens, the chat and the MCP server all share. [How Vyom fits together](docs/architecture.md) has a diagram and a short glossary.
 
 | Part | Where |
 |---|---|
