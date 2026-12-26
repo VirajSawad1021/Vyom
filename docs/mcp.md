@@ -11,7 +11,7 @@ Claude, or any AI that speaks MCP, can ask Vyom for figures through seven tools.
    claude mcp add --transport http vyom http://localhost:3400/api/mcp
    ```
 
-   In another MCP app, add a server with the address `http://localhost:3400/api/mcp`. Vyom runs on your computer, so only apps on the same computer can reach it.
+   In another MCP app, add a server with the address `http://localhost:3400/api/mcp`. Run this way, only apps on the same computer can reach it. On the live site, copy the address shown on the Connect AI page.
 3. Start a new conversation and ask "What stands out at the grocery?"
 
 ## With a key and without one
