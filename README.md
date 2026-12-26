@@ -31,6 +31,8 @@ To connect Claude Code while it runs:
 claude mcp add --transport http vyom http://localhost:3400/api/mcp
 ```
 
+[Connect an AI to Vyom](docs/mcp.md) explains each tool, with example questions.
+
 Run the tests with `npm test`.
 
 ## Accounts and saved files
