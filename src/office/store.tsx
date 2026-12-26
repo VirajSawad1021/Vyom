@@ -43,7 +43,7 @@ type Shop = {
   edit: (f: (s: Store) => Store) => void;
   /** A change that says what it did and can be undone. */
   act: (text: string, f: (s: Store) => Store, clear?: Partial<Scenario>) => void;
-  imagine: (s: Partial<Scenario>) => void; receive: (p: Payout) => void; order: () => void; arrive: () => void; restart: () => void;
+  imagine: (s: Partial<Scenario>) => void; receive: (p: Payout, part?: number) => void; order: () => void; arrive: () => void; restart: () => void;
   says: Say | null; tell: (text: string, more?: Partial<Say>) => void; dismiss: () => void;
 };
 const Context = createContext<Shop | null>(null);
@@ -218,7 +218,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
     if (clear) setScenario((o) => ({ ...o, ...clear }));
   };
   const imagine = (s: Partial<Scenario>) => { dismiss(); setScenario((o) => ({ ...o, ...s })); };
-  const receive = (p: Payout) => act(`${rs(owed(p))} from ${p.courier} is now in your cash.`, (s) => ({ ...s, cash: s.cash + owed(p), payouts: s.payouts.map((x) => (x.id === p.id ? { ...x, received: x.received + owed(x) } : x)) }), { payoutOn: null });
+  const receive = (p: Payout, part = owed(p)) => act(`${rs(part)} from ${p.courier} is now in your cash.`, (s) => ({ ...s, cash: s.cash + part, payouts: s.payouts.map((x) => (x.id === p.id ? { ...x, received: x.received + part } : x)) }), { payoutOn: null });
   const order = () => act(`${count(pieces, "piece")} marked as ordered.`, (s) => ({ ...s, committed: Object.fromEntries(now.lines.filter((l) => l.total).map((l) => [l.product.sku, l.total])) }));
   /** The stock is here and paid for: it goes on the shelf and the money leaves the till. */
   const arrive = () => act("Your order is on the shelf, and its cost has left your cash.", (s) => ({ ...s, cash: Math.max(0, s.cash - now.committedSpend), products: s.products.map((p) => ({ ...p, stock: (p.stock ?? 0) + (s.committed[p.sku] ?? 0) })), committed: {} }));

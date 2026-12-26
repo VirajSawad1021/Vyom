@@ -122,13 +122,13 @@ Buy 8 jackets and 6 jeans for Rs. 18,000.
 
 #### `courier_payouts`
 
-What couriers still owe, and how late each payout is.
+What couriers, customers and card companies still owe, and how late each payment is.
 
 - **Ask:** "Which courier should I call first?"
 - **Inputs:** none.
 
 ```
-Couriers owe you Rs. 10,100. Rs. 4,100 of it is late.
+You are owed Rs. 10,100. Rs. 4,100 of it is late.
 
 [{"id":"C-12","courier":"Valley Courier","owed":850,"due":"2026-12-28","days_late":8}, ...]
 ```

@@ -3,6 +3,7 @@ import test from "node:test";
 import { answer } from "./agent.ts";
 import type { Scenario } from "./engine.ts";
 import { sampleStore } from "./sample.ts";
+import { reminder } from "./say.ts";
 import { breakDown, clues, runTool } from "./tools.ts";
 
 const none: Scenario = { payoutOn: null, cancelled: {} }, ask = (q: string) => { const a = answer(sampleStore(), none, q); return { ...a, say: a.say.replace(/\u00a0/g, " ") }; };
@@ -41,4 +42,10 @@ test("the dimensions add up and point at the same place", () => {
 test("a wrong product code or date is refused", () => {
   assert.throws(() => runTool(sampleStore(), none, "test_change", { cancelled: { XYZ: 1 } }), /no product/);
   assert.throws(() => runTool(sampleStore(), none, "test_change", { payout_arrives_on: "2030-01-01" }), /Pick a day/);
+});
+test("a reminder says who, how much and since when, and that part was paid", () => {
+  const s = sampleStore(), by = (id: string) => reminder(s.payouts.find((p) => p.id === id)!, s).replace(/\u00a0/g, " ");
+  assert.equal(by("C-14"), `Hello Hilltop Express, this is ${s.shop}. Rs. 3,250 was due on 2 Jan. Could you tell me when you can pay it? Thank you.`);
+  assert.match(by("C-12"), /Rs\. 850 is still left to pay\. It was due on 28 Dec\./);
+  assert.match(by("C-17"), /is due on 7 Jan\. This is just a reminder\./);
 });

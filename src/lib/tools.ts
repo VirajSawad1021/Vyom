@@ -80,7 +80,7 @@ export function buying(now: Decision): Found {
 export function payouts(store: Store): Found<{ id: string; courier: string; owed: number; due: string; days_late: number }[]> {
   const data = store.payouts.filter((p) => owed(p) > 0).map((p) => ({ id: p.id, courier: p.courier, owed: owed(p), due: p.due, days_late: Math.max(0, daysBetween(p.due, store.today)) })).sort((a, b) => b.days_late - a.days_late);
   const late = data.filter((p) => p.days_late), sum = (l: typeof data) => rs(l.reduce((s, p) => s + p.owed, 0));
-  return { data, said: !data.length ? "No courier owes you anything." : `Couriers owe you ${sum(data)}. ${late.length ? `${sum(late)} of it is late.` : "None of it is late."}` };
+  return { data, said: !data.length ? "Nobody owes you anything." : `You are owed ${sum(data)}. ${late.length ? `${sum(late)} of it is late.` : "None of it is late."}` };
 }
 
 export function compare(store: Store, scenario: Scenario, c: Changes): Found {
@@ -93,7 +93,7 @@ export type ToolName = "safe_to_spend" | "buying_list" | "break_down_orders" | "
 export const TOOLS: { name: ToolName; title: string; about: string; args: Partial<Record<keyof Changes | "by", string>>; example: Record<string, unknown> }[] = [
   { name: "safe_to_spend", title: "Safe to spend", about: "How much cash can go on stock today after the next bill and the money kept aside, with the cash left on each day.", args: {}, example: {} },
   { name: "buying_list", title: "Buying list", about: "What to restock with the safe money, in whole packs, and how it compares with buying whatever was ordered most.", args: {}, example: {} },
-  { name: "courier_payouts", title: "Courier payouts", about: "Money couriers still owe the business, and how late each payout is.", args: {}, example: {} },
+  { name: "courier_payouts", title: "Courier payouts", about: "Money couriers, customers or card companies still owe the business, and how late each payment is.", args: {}, example: {} },
   { name: "test_change", title: "Test a change", about: "Compares today's plan with a what-if: a payout date, a different bill, more cancellations. Nothing is saved.", args: CHANGES, example: { payout_arrives_on: "2027-01-07" } },
 ];
 

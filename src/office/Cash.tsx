@@ -3,15 +3,15 @@
 import { BACKEND } from "@/lib/edition";
 import { Fragment, useState } from "react";
 import { toCsv } from "@/lib/csv";
-import { addDays, daysBetween, nextPayout, owed, type Line, type Store } from "@/lib/engine";
+import { addDays, daysBetween, nextPayout, owed, type Line, type Payout, type Store } from "@/lib/engine";
 import { count, date, rs, weekday } from "@/lib/format";
-import { lower, reason, sentence } from "@/lib/say";
+import { lower, reason, reminder, sentence } from "@/lib/say";
 import { AddSheet, Orders, Products, type Adding } from "./Stock";
 import { Thumb } from "./Thumb";
 import { Icon } from "./icons";
 import { CashChart, PayoutSwitch, Working } from "./money";
 import { useShop } from "./store";
-import { Btn, Count, cx, save, Split, SPLIT } from "./ui";
+import { Btn, Count, cx, save, Sheet, Split, SPLIT } from "./ui";
 
 /** A number inside a sentence, wide enough for what is in it. */
 const Fill = ({ value, set, label }: { value: number; set: (n: number) => void; label: string }) => { const s = value.toLocaleString("en-IN"); return <span className="fill inline-flex items-center px-3">Rs.&nbsp;<input inputMode="numeric" aria-label={label} className="num bg-transparent font-semibold outline-none" style={{ width: `${Math.max(1.4, s.length - 0.2)}ch` }} value={value ? s : ""} placeholder="0" onChange={(e) => set(Number(e.target.value.replace(/\D/g, "").slice(0, 8)))} onFocus={(e) => e.target.select()} /></span>; };
@@ -48,11 +48,18 @@ function List({ add }: { add: (k: Adding) => void }) {
   );
 }
 
+/** A message to copy. The owner sends it, in whichever app they talk to that person. */
+function Remind({ p }: { p: Payout }) {
+  const { store, tell } = useShop(), [text, setText] = useState(() => reminder(p, store));
+  return <div className="enter pb-4"><textarea aria-label={`Reminder for ${p.courier}`} value={text} onChange={(e) => setText(e.target.value)} className="field-sizing-content min-h-24 w-full resize-none rounded-[14px] border border-line-2 bg-white p-3.5 text-[16px] leading-[24px]" /><div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><Btn onClick={() => navigator.clipboard.writeText(text).then(() => tell("The message is copied. Paste it where you talk to them."), () => tell("It could not be copied. Select the words and copy them yourself.", { bad: true }))}>Copy message</Btn><span className="text-[14px] text-dim">Vyom doesn&rsquo;t send it.</span></div></div>;
+}
+
 function Waiting({ add }: { add: (k: Adding) => void }) {
-  const { store, receive } = useShop(), list = store.payouts.filter((p) => owed(p) > 0).sort((a, b) => a.due.localeCompare(b.due));
+  const { store, receive } = useShop(), [part, setPart] = useState<Payout | null>(null), [remind, setRemind] = useState(""), list = store.payouts.filter((p) => owed(p) > 0).sort((a, b) => a.due.localeCompare(b.due));
   return (
     <Part title="Money on its way" more={<button type="button" className={link} onClick={() => add("payout")}>Add one</button>}>
-      <ul>{list.map((p) => { const late = daysBetween(p.due, store.today); return <li key={p.id} className="flex min-h-[68px] items-center gap-4 border-t border-line py-2.5 first:border-0"><span className="min-w-0 flex-1"><b className="block text-[17px] font-semibold leading-[23px]">{p.courier}</b><span className={cx("text-[15px]", late > 0 ? "text-warn" : "text-dim")}>{late > 0 ? `${count(late, "day")} late` : late ? `Due ${weekday(p.due)}` : "Due today"} <span className="text-dim">{p.id}</span></span></span><span className="num text-[17px] font-semibold">{rs(owed(p))}</span><Btn className="big" aria-label={`Payout ${p.id} arrived`} onClick={() => receive(p)}>It arrived</Btn></li>; })}</ul>
+      <ul>{list.map((p) => { const late = daysBetween(p.due, store.today); return <li key={p.id} className="border-t border-line first:border-0"><div className="flex min-h-[68px] items-center gap-4 py-2.5"><span className="min-w-0 flex-1"><b className="block text-[17px] font-semibold leading-[23px]">{p.courier}</b><span className={cx("text-[15px]", late > 0 ? "text-warn" : "text-dim")}>{late > 0 ? `${count(late, "day")} late` : late ? `Due ${weekday(p.due)}` : "Due today"} <span className="text-dim">{p.id}</span></span><span className="flex flex-wrap gap-x-4"><button type="button" className="min-h-8 text-[14px] font-semibold text-go hover:underline" aria-label={`Part of ${p.id} was paid`} onClick={() => setPart(p)}>Part was paid</button><button type="button" className="min-h-8 text-[14px] font-semibold text-go hover:underline" aria-expanded={remind === p.id} aria-label={`Write a reminder to ${p.courier} about ${p.id}`} onClick={() => setRemind(remind === p.id ? "" : p.id)}>Write a reminder</button></span></span><span className="num text-right text-[17px] font-semibold">{rs(owed(p))}{p.received > 0 && <span className="block text-[13px] font-normal text-dim">{rs(p.received)} paid</span>}</span><Btn className="big" aria-label={`Payout ${p.id} arrived`} onClick={() => receive(p)}>It arrived</Btn></div>{remind === p.id && <Remind p={p} />}</li>; })}</ul>
+      {part && <Sheet title={`Part paid by ${part.courier}`} go="Add to cash" close={() => setPart(null)} start={{ paid: "" }} note={`${rs(owed(part))} is still owed.`} asks={[{ id: "paid", name: "Paid now, Rs.", type: "number", need: true, min: 1, wide: true }]} check={(v) => Number(v.paid) > owed(part) ? `That is more than the ${rs(owed(part))} still owed.` : null} save={(v) => receive(part, Math.floor(Number(v.paid)))} />}
       {!list.length && <p className="max-w-[46ch] py-2 text-[16px] leading-[24px] text-dim">Money a courier, a card machine or a customer still owes you. It counts as cash only once you say it arrived.</p>}
     </Part>
   );
