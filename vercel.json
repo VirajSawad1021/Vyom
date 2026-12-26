@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": { "api/ahead.py": { "includeFiles": "forecast/*.py", "maxDuration": 60 } }
+}

@@ -1,0 +1,3 @@
+fastapi>=0.136
+numpy>=2.3
+xgboost-cpu>=3.5

@@ -7,8 +7,8 @@ import models
 def one(v):
     v = np.array(v, float); rows = []
     for c in range(len(v) - 7, 126, -28):
-        way = models.contest(v[:c])[0]; s = models.simple(v[:c]); g = models.trained(v[:c]) if way == "trained" else s
-        rows.append((way == "trained", s, g, v[c:c + 7]))
+        known = models.lessons(v[:c]); way = models.contest(v[:c], known)[0]; got = models.ways(v[:c], known, [c])
+        rows.append((way != "simple", got["simple"], got[way], v[c:c + 7]))
     return rows
 
 def made():

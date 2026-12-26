@@ -7,15 +7,17 @@ import models
 
 @asynccontextmanager
 async def warm(_):
-    """Loading XGBoost takes seconds the first time, so it happens before the first shop asks."""
-    models.trained([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0] * 8)
+    """Loading the models takes seconds the first time, so it happens before the first shop asks."""
+    week = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0] * 8
+    models.trained(week)
+    models.pretrained([week])
     yield
 
 app = FastAPI(title="Vyom forecast", lifespan=warm, docs_url=None, redoc_url=None, openapi_url=None)
 Total = Annotated[float, Field(ge=0, le=1e12, allow_inf_nan=False)]
 
 class Past(BaseModel):
-    values: list[Total] = Field(min_length=models.LEAST, max_length=models.MOST)
+    values: list[Total] = Field(min_length=models.ENOUGH, max_length=models.MOST)
 
 @app.get("/")
 def up():

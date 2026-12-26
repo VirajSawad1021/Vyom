@@ -2,7 +2,9 @@
 
 Each way gets the days so far, oldest first, and returns seven numbers. None ever sees a day after the cut.
 """
+import time
 import numpy as np
+import chronos
 
 WEEKS, AHEAD, LEAST = 6, 7, 28
 
@@ -53,6 +55,22 @@ def trained(past, known=None):
     x, size = looks(past, len(past))
     return np.clip((x[:, 2] + m.predict(xgb.DMatrix(x))) * size, 0, None)
 
+_later = 0.0
+def pretrained(pasts):
+    """Chronos-2 small, a model already trained on many kinds of numbers over time. It gets several pasts at once and learns nothing from them.
+
+    If its weights can't be fetched the answer is None, and only the other ways compete. It is tried again ten minutes later.
+    """
+    global _later
+    if time.monotonic() < _later:
+        return None
+    try:
+        got = chronos.forecast(pasts, AHEAD)
+    except OSError:
+        _later = time.monotonic() + 600
+        return None
+    return [np.clip(np.nan_to_num(g.astype(float)), 0, None) for g in got]
+
 def prophet(past):
     import logging, warnings
     warnings.filterwarnings("ignore")
@@ -68,34 +86,52 @@ def off(guess, real):
     """How far off, two ways: day by day, and with big misses counting more. Guessing low every day can win the first, but not the second."""
     return np.abs(guess - real).sum() / max(real.sum(), 1e-9), np.sqrt(((guess - real) ** 2).mean()) / max(real.mean(), 1e-9)
 
-ROUNDS, CLEAR, CHECK, ENOUGH, MOST = 6, 0.95, 14, 98, 730
-def contest(past, known=None):
-    """Which way to use for this shop. The trained one has to be clearly better on six earlier weeks, by both measures.
+ROUNDS, CLEAR, CHECK, LEARNS, ENOUGH, MOST = 6, 0.95, 14, 98, 70, 730
+def ways(past, known, cuts):
+    """Every way's forecast from each cut, one after the other. A name with a plus is the average of two."""
+    out = {"simple": [simple(past[:c]) for c in cuts]}
+    if len(past) >= LEARNS: out["trained"] = [trained(past[:c], known) for c in cuts]
+    ready = pretrained([past[:c] for c in cuts])
+    if ready is not None:
+        out["pretrained"] = ready
+        out["pretrained+simple"] = [(a + b) / 2 for a, b in zip(ready, out["simple"])]
+        if "trained" in out: out["pretrained+trained"] = [(a + b) / 2 for a, b in zip(ready, out["trained"])]
+    return {k: np.concatenate(v) for k, v in out.items()}
 
-    The last two weeks take no part in choosing. They are only used afterwards, to say how far off the chosen way is.
+def contest(past, known=None):
+    """Which way to use for this shop, chosen again each time, so the choice keeps up with its newest sales.
+
+    It starts from the way that did best over many real shops: half pretrained, half simple. Another way has to be clearly better on
+    six earlier weeks, by both measures. The last two weeks take no part. They only say afterwards how far off the chosen way is.
     """
     past = np.asarray(past, float)
     if len(past) < ENOUGH:
         return "simple", None
     end = len(past) - CHECK
+    # A short past has no six weeks to spare, so nothing competes yet.
+    if len(past) < LEARNS:
+        return ("simple" if pretrained([past[:end]]) is None else "pretrained+simple"), None
     cuts = [end - AHEAD * k for k in range(ROUNDS, 0, -1)]
     real = np.concatenate([past[c:c + AHEAD] for c in cuts])
-    known = lessons(past[:end]) if known is None else known
-    s, t = off(np.concatenate([simple(past[:c]) for c in cuts]), real), off(np.concatenate([trained(past[:c], known) for c in cuts]), real)
-    return ("trained" if t[0] < s[0] * CLEAR and t[1] < s[1] * CLEAR else "simple"), {"simple": s, "trained": t}
+    miss = {k: off(v, real) for k, v in ways(past[:end], lessons(past[:end]) if known is None else known, cuts).items()}
+    first = "pretrained+simple" if "pretrained+simple" in miss else "simple"
+    clearly = lambda k, than: all(a < b * CLEAR for a, b in zip(miss[k], miss[than]))
+    # The plainest way goes first: once it wins, a model has to beat that as well.
+    if clearly("simple", first): first = "simple"
+    return min((k for k in miss if clearly(k, first)), key=lambda k: miss[k][0], default=first), miss
 
 def ahead(past):
     """The next seven days by the way that won, how far off it was on the last two weeks, and how far off the others were."""
     past = np.asarray(past, float)
-    known = lessons(past) if len(past) >= ENOUGH else []
+    known = lessons(past) if len(past) >= LEARNS else []
     way, _ = contest(past, known)
     if way == "simple":
         return {"way": way}
     start = len(past) - CHECK
-    real, cuts = past[start:], (start, start + AHEAD)
-    tried = np.concatenate([trained(past[:c], known) for c in cuts])
+    real, got = past[start:], ways(past, known, (start, start + AHEAD, len(past)))
+    tried, coming = got[way][:CHECK], got[way][CHECK:]
     miss = lambda g: float(np.abs(g - real).sum() / max(real.sum(), 1e-9))
     # Four days in five should land inside this.
     wide = 1.28 * np.sqrt(((tried - real) ** 2).mean())
-    return {"way": way, "miss": miss(tried), "simple": miss(np.concatenate([simple(past[:c]) for c in cuts])), "repeat": miss(past[start - 7:len(past) - 7]),
-            "days": [{"value": float(v), "low": float(max(0, v - wide)), "high": float(v + wide)} for v in trained(past, known)]}
+    return {"way": "trained", "model": way, "miss": miss(tried), "simple": miss(got["simple"][:CHECK]), "repeat": miss(past[start - 7:len(past) - 7]),
+            "days": [{"value": float(v), "low": float(max(0, v - wide)), "high": float(v + wide)} for v in coming]}
