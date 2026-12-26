@@ -23,7 +23,7 @@ export const SHAPE = { type: "object", additionalProperties: false, required: ["
 } };
 export const PROMPT = `Copy this sales bill into JSON with these keys: is_bill, date_printed, date_iso, lines (each with item, quantity, price_each, amount), total.
 - Copy only what is printed or written. Never work a number out, and never correct one that looks wrong. Use null for anything missing or unreadable.
-- One entry in lines for each thing sold. A number written beside the name, as in "rice 5 kg" or "momo 2 plate", is its quantity, not part of item. Leave out subtotal, discount, tax, service charge, total and payment lines.
+- One entry in lines for each thing sold. A number written beside the name, as in "rice 5 kg" or "momo 2 plate", is its quantity, and the unit after it (kg, plate, pkt) is left out of item: write "rice" and "momo". Leave out subtotal, discount, tax, service charge, total and payment lines.
 - total is the final amount to pay. Numbers have no commas and no currency, and use the digits 0 to 9 even when the bill uses others, such as ०१२३४५६७८९. Keep the names of things in the language they are written in.
 - date_printed is the date exactly as it stands. date_iso is the same date as YYYY-MM-DD, or null if the day and month could be swapped.
 - is_bill is false when the picture is not a bill or a list of sales.
@@ -64,8 +64,8 @@ export function billOf(answer: string, today: string): BillRead {
     if (worked === null) doubt.push("The price wasn't clear."); else if (!okEach) doubt.push(`The price looks like ${rs(worked)}. Use whole rupees.`); else if (l.price_each == null) doubt.push("The price was worked out from the amount.");
     if (l.price_each != null && units !== null && amount !== null && !near(units * l.price_each, amount)) doubt.push(`${units} at ${rs(l.price_each)} is ${rs(units * l.price_each)}, but the bill says ${rs(amount)}.`);
     if (okUnits && worked !== null) sum += units * worked; else whole = false;
-    // "Momo plate" and "momo" are the same thing sold.
-    return { item: l.item.replace(/\s+/g, " ").trim().replace(/(\S) (plates?|pkts?|pcs|pieces?|nos)\.?$/i, "$1").slice(0, 80), units: okUnits ? String(Math.round(units * 1000) / 1000) : "", each: okEach ? String(worked) : "", doubt: doubt.join(" ") };
+    // "Bread pkt" and "bread" are the same thing sold.
+    return { item: l.item.replace(/\s+/g, " ").trim().replace(/(\S) (pkts?|pcs|nos)\.?$/i, "$1").slice(0, 80), units: okUnits ? String(Math.round(units * 1000) / 1000) : "", each: okEach ? String(worked) : "", doubt: doubt.join(" ") };
   });
   if (all.length > MOST_LINES) notes.push(`Only the first ${MOST_LINES} lines are here.`);
   if (b.total == null) notes.push("No total was found, so the sum could not be checked.");

@@ -39,3 +39,7 @@ test("a missing quantity is worked out only when it comes out whole", () => {
   const b = bill({ total: null, lines: [{ item: "Rice", quantity: null, price_each: 90, amount: 450 }, { item: "Dal", quantity: null, price_each: 180, amount: 300 }] });
   assert.deepEqual(b.lines.map((l) => [l.units, l.doubt]), [["5", "The quantity was worked out from the amount."], ["", "The quantity wasn't clear."]]);
 });
+test("a packet is not part of the name", () => {
+  const name = (item: string) => bill({ total: null, lines: [{ item, quantity: 2, price_each: 150, amount: 300 }] }).lines[0].item;
+  assert.deepEqual(["bread pkt.", "Paper plates", "plate", "eggs dozen"].map(name), ["bread", "Paper plates", "plate", "eggs dozen"]);
+});
