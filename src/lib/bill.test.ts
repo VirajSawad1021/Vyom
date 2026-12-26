@@ -35,3 +35,7 @@ test("Nepali digits are read as numbers, and a day without a year is the last on
   assert.equal(bill({ date_printed: "Dec 28", date_iso: null }).day, "2025-12-28");
   assert.equal(bill({ date_printed: "31 Feb", date_iso: null }).day, null);
 });
+test("a missing quantity is worked out only when it comes out whole", () => {
+  const b = bill({ total: null, lines: [{ item: "Rice", quantity: null, price_each: 90, amount: 450 }, { item: "Dal", quantity: null, price_each: 180, amount: 300 }] });
+  assert.deepEqual(b.lines.map((l) => [l.units, l.doubt]), [["5", "The quantity was worked out from the amount."], ["", "The quantity wasn't clear."]]);
+});
