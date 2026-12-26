@@ -42,6 +42,8 @@ def test_the_simple_way_stays_unless_the_other_is_clearly_better():
 def test_the_pretrained_model_is_mixed_with_the_simple_way(monkeypatch):
     steady = np.tile(WEEK, 30) + np.random.default_rng(2).normal(0, 1, 210).clip(0)
     monkeypatch.setattr(models, "pretrained", lambda pasts: [models.simple(p) + .1 for p in pasts])
+    # Training comes out slightly differently on each kind of computer, so here it is a fixed way that is a little worse.
+    monkeypatch.setattr(models, "trained", lambda past, known=None: models.simple(past) + 1)
     assert models.contest(steady)[0] == models.contest(steady[-80:])[0] == "pretrained+simple"
     got = models.ahead(steady)
     assert np.allclose([d["value"] for d in got["days"]], models.simple(steady) + .05)
