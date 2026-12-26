@@ -28,3 +28,10 @@ test("words round the answer are ignored, and nonsense is refused plainly", () =
   assert.throws(() => photoOf("data:text/html;base64,PGI+"), /JPG or PNG/);
   assert.throws(() => photoOf(`data:image/jpeg;base64,/9j/${"A".repeat(1_500_000)}`), /too big/);
 });
+test("Nepali digits are read as numbers, and a day without a year is the last one there was", () => {
+  const b = billOf('{"is_bill": true, "date_printed": "14 Dec", "total": १०९०, "lines": [{"item": "चामल", "quantity": ५, "price_each": 90, "amount": 450}, {"item": "दाल", "quantity": 2, "price_each": 320, "amount": 640}]}', TODAY);
+  assert.deepEqual([b.day, b.lines[0].item, b.lines[0].units], ["2026-12-14", "चामल", "5"]);
+  assert.deepEqual(b.notes, ["The bill says 14 Dec, without a year. Check the day."]);
+  assert.equal(bill({ date_printed: "Dec 28", date_iso: null }).day, "2025-12-28");
+  assert.equal(bill({ date_printed: "31 Feb", date_iso: null }).day, null);
+});
