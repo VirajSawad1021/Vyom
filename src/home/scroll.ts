@@ -32,7 +32,8 @@ export function useScene(root: RefObject<HTMLElement | null>, start: () => (p: n
     const el = root.current!, draw = start();
     let at = -1, on = false;
     const tick = (time: number, delta: number) => {
-      if (!on) return;
+      // Leaving the page empties the refs a moment before this stops.
+      if (!on || !root.current) return;
       const box = el.getBoundingClientRect(), to = clamp(-box.top / Math.max(1, box.height - innerHeight));
       at = at < 0 ? to : at + (to - at) * (1 - 0.86 ** Math.min(6, delta / 16.7));
       if (Math.abs(to - at) < 0.00005) at = to;

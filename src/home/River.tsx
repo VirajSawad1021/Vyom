@@ -37,6 +37,7 @@ export function River() {
     if (!v) { cv.remove(); queueMicrotask(() => { if (!gone) setFlat(true); }); return () => { gone = true; }; }
     // The dots fill the empty bars and the ring that the page has laid out.
     const fit = () => {
+      if (!charts.current) return;
       const b = box.getBoundingClientRect(), shapes: Shape[] = [...charts.current!.querySelectorAll<HTMLElement>("[data-fill]")].flatMap((e) => { const r = e.getBoundingClientRect(), s = { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height, hue: Number(e.dataset.fill) }; return e.dataset.ring ? SLICES.map((q, i) => ({ ...s, hue: i, from: q.from + 0.004, to: q.to - 0.004 })) : [s]; });
       v.fit(box.clientWidth, box.clientHeight, shapes);
       // The first picture is the slow one, so it is drawn before anybody gets here.

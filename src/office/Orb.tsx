@@ -11,7 +11,7 @@ export function Face({ size, follow }: { size: number; follow?: boolean }) {
   const { log } = useShop(), voice = useVoice(), last = log.at(-1), mood = voice || (last && last.done <= last.got.steps.length ? "thinking" : ""), ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!follow || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const see = (e: PointerEvent) => { const el = ref.current!, b = el.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, far = Math.max(1, Math.hypot(x, y)), pull = Math.min(1, far / 240) * size * 0.11; el.style.setProperty("--ex", `${(x / far) * pull}px`); el.style.setProperty("--ey", `${(y / far) * pull}px`); };
+    const see = (e: PointerEvent) => { const el = ref.current; if (!el) return; const b = el.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, far = Math.max(1, Math.hypot(x, y)), pull = Math.min(1, far / 240) * size * 0.11; el.style.setProperty("--ex", `${(x / far) * pull}px`); el.style.setProperty("--ey", `${(y / far) * pull}px`); };
     addEventListener("pointermove", see);
     return () => removeEventListener("pointermove", see);
   }, [follow, size]);

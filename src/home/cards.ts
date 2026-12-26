@@ -93,7 +93,7 @@ export function stage(canvas: HTMLCanvasElement, page: [number, number, number])
       const k = Math.min(1.5, devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
       if (canvas.width !== Math.round(W * k) || canvas.height !== Math.round(H * k)) { canvas.width = Math.round(W * k); canvas.height = Math.round(H * k); gl.viewport(0, 0, canvas.width, canvas.height); }
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      if (reel.video.readyState >= 2 && reel.video.currentTime !== seen) { put(reel.video); seen = reel.video.currentTime; }
+      if (reel.video.readyState >= 2 && reel.video.currentTime !== seen) { seen = reel.video.currentTime; try { put(reel.video); } catch { /* This frame can't be read. The last one stays. */ } }
       const live = cards.filter((c) => c.alpha > 0.004);
       if (!ready || !live.length) return;
       if (v.yaw || v.pitch) { const deep = new Map(live.map((c) => [c, project(v, c.x, c.y, c.z).z])); live.sort((a, b) => deep.get(a)! - deep.get(b)!); } else live.sort((a, b) => a.z - b.z);
