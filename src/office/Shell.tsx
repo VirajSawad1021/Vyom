@@ -31,9 +31,11 @@ function Menu({ label, face, right, up, children }: { label: string; face: React
   const shut = useCallback(() => { setOn(false); document.getElementById(id)?.focus(); }, [id]);
   useEffect(() => {
     if (!on) return;
-    const away = (e: PointerEvent) => { if (!ref.current!.contains(e.target as Node)) setOn(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape") shut(); };
-    addEventListener("pointerdown", away); addEventListener("keydown", key);
-    return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", key); };
+    const box = ref.current!, away = (e: PointerEvent) => { if (!box.contains(e.target as Node)) setOn(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape") shut(); },
+      // Tab past the last item and the panel would be left open over the page.
+      left = (e: FocusEvent) => { if (e.relatedTarget && !box.contains(e.relatedTarget as Node)) setOn(false); };
+    addEventListener("pointerdown", away); addEventListener("keydown", key); box.addEventListener("focusout", left);
+    return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", key); box.removeEventListener("focusout", left); };
   }, [on, shut]);
   return <div ref={ref} className="relative min-w-0"><button id={id} type="button" aria-label={label} aria-expanded={on} onClick={() => setOn(!on)} className="flex w-full max-w-full items-center">{face}</button>{on && <div className={cx("enter absolute z-50 w-[min(320px,calc(100vw-32px))] rounded-[14px] bg-white p-2 shadow-[0_0_0_1px_rgb(11_23_56/.07),0_24px_60px_-12px_rgb(11_23_56/.35)]", right ? "right-0" : "left-0 max-sm:-left-16", up ? "max-lg:top-[calc(100%+8px)] lg:bottom-[calc(100%+8px)] lg:left-0 lg:right-auto" : "top-[calc(100%+8px)]")}>{children(shut)}</div>}</div>;
 }
