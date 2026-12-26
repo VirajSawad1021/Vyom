@@ -5,6 +5,7 @@ import { Connect } from "@/home/Connect";
 import { Cube } from "@/home/Cube";
 import { Landing } from "@/home/Landing";
 import { Reveal } from "@/home/Reveal";
+import { River } from "@/home/River";
 import { Tunnel } from "@/home/Tunnel";
 import { Works } from "@/home/Works";
 import { BACKEND } from "@/lib/edition";
@@ -33,6 +34,7 @@ export default function Page() {
       <Reveal />
       <main>
         <Landing />
+        <River />
         <Cube />
         <Works />
         <Ask />

@@ -41,7 +41,7 @@ export function Works() {
             <div className="relative h-[210px] overflow-hidden max-lg:h-[120px]"><div className="works-rows">{[...ROWS, ...ROWS].map((r, i) => <div key={i} className="num grid h-[30px] grid-cols-[1fr_auto_auto] items-center gap-x-3 border-b border-line text-[13px]"><span className="truncate">{r.Item}</span><span>{r.Customer}</span><span className="w-[52px] text-right font-semibold">{r.Sales}</span></div>)}</div></div>
           </div>
           <div className="relative">
-            <div data-tilt className="overflow-hidden rounded-[14px] bg-white shadow-[0_0_0_1px_rgb(11_23_56/.08),0_40px_90px_-24px_rgb(11_23_56/.45)]"><Image src={office} alt="The Vyom screen for the corner grocery: its sales day by day, with a chat beside it" sizes="(max-width: 1024px) 94vw, 640px" quality={90} className="block h-auto w-full" /></div>
+            <div data-tilt className="overflow-hidden rounded-[14px] bg-white shadow-[0_0_0_1px_rgb(11_23_56/.08),0_40px_90px_-24px_rgb(11_23_56/.45)]"><Image src={office} alt="The Vyom screen for the sample café: its sales day by day, the next seven days and what stands out" sizes="(max-width: 1024px) 94vw, 640px" quality={90} className="block h-auto w-full" /></div>
             <div key={at} className="works-answer relative z-10 mx-auto -mt-10 w-[92%] rounded-[14px] bg-night p-4 text-white shadow-[0_24px_60px_-12px_rgb(11_23_56/.6)] md:p-5" aria-live="off"><p className="text-[14px] text-white/65">{WAYS[at].name}</p><p className="mt-1 text-[clamp(16px,1.35vw,20px)] font-semibold leading-[1.35]">{WAYS[at].got}</p></div>
           </div>
           <div className="relative flex flex-col justify-between gap-3 lg:h-full lg:py-[3%]">
