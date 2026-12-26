@@ -69,15 +69,23 @@ To run its tests, use `uv run pytest` inside the `forecast` folder.
 Use this only if you want accounts and files online instead of on your computer.
 
 1. Make a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste in the whole file from `supabase/migrations`, and run it once.
+2. Open **SQL Editor**, and run each file from `supabase/migrations` once, in the order of their names.
 3. Copy `.env.example` to `.env.local`: `cp .env.example .env.local`, or `copy .env.example .env.local` on Windows.
 4. In `.env.local`, fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the project's settings. Use the publishable key, never the secret one.
-5. Under **Authentication**, **URL Configuration**, set the Site URL to `http://localhost:3400` and allow `http://localhost:3400/shop`.
+5. Under **Authentication**, **URL Configuration**, set the Site URL to `http://localhost:3400` and allow `http://localhost:3400/shop` and `http://localhost:3400/api/google/back`.
 6. Stop Vyom and start it again.
 
 Accounts you made on your computer are not moved. To go back to them, empty both lines and restart.
 
 **Never commit `.env.local` or show it in a screenshot.** Git ignores it, but check before you share anything.
+
+## Optional: bill photos and voice
+
+1. In `.env.local`, fill in `HF_TOKEN` to read bill photos. Make the token at [Hugging Face](https://huggingface.co/settings/tokens) with the permission "Make calls to Inference Providers".
+2. Fill in `ELEVENLABS_API_KEY` for spoken questions and answers. Make it at [ElevenLabs](https://elevenlabs.io) under Developers, API Keys.
+3. Stop Vyom and start it again.
+
+Both services have free limits. After those, they may charge the account the key belongs to.
 
 ## Common problems
 

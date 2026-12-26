@@ -16,7 +16,7 @@ flowchart LR
   mcp <--> ai["Claude or another AI"]
 ```
 
-The chat follows written rules, not a language model. A connected AI only asks for figures and explains them.
+The chat follows written rules, not a language model. A connected AI only asks for figures and explains them. With `HF_TOKEN` set, a model may put a question in simpler words, and the rules still work out the answer.
 
 ## Where to look
 
@@ -41,6 +41,10 @@ The chat follows written rules, not a language model. A connected AI only asks f
 | Code | `src/server/db.ts` | `src/server/cloud.ts` |
 | Kept in | `data/vyom.db`, a SQLite file | The tables in `supabase/migrations` |
 | Accounts kept apart by | A user id in every query | Row level security in the database |
+
+## Sales records
+
+`src/lib/records.ts` says who may do what with a sale: staff add, the owner or a manager approves, and an approved sale changes only with a reason. `src/server/book.ts` keeps them on this computer and `supabase/migrations` does the same in Supabase. `src/server/book.test.ts` runs one set of tests on both. Only approved sales reach the charts, the chat and a connected AI.
 
 ## When the trained forecast is used
 

@@ -8,7 +8,9 @@ An AI intelligence layer for small and medium businesses. It takes a sales file,
 
 - **Insights:** open any sales file saved as CSV, with one row for each sale. See sales day by day, the next seven days, what stands out, what is moving, and the same number from every side, in eleven kinds of chart. Press a bar or drag across days, and every chart follows.
 - **Dimensions:** every sale is a dot, and the same dots move between a 3D space, a flow, a spiral of weeks, clusters and a skyline.
-- **Chat:** ask by typing or speaking, and name a chart if you want one ("as a donut", "race the dishes"). Every answer shows how it was worked out. Keep it along the bottom or beside the page.
+- **Chat:** ask by typing or speaking, and name a chart if you want one ("as a donut", "race the dishes"). Every answer shows how it was worked out. Use the orb on any page, or open **Ask** for the chat on one side, its charts on the other, and your older chats.
+- **Talk:** a spoken conversation. It listens, answers aloud with the chart beside it, and listens again until you hang up.
+- **Records:** keep sales in Vyom, typed in or read from a photo of a paper bill. Staff add them, the owner or a manager approves them, and every step stays in a history nobody can edit.
 - **Cash:** how much is safe to spend today, and what to restock with it.
 - **Connect AI:** Claude, or any AI that speaks MCP, can ask Vyom for the figures.
 
@@ -45,10 +47,23 @@ This works without any setup. Accounts, files, cash plans and AI keys are kept i
 
 To keep them in Supabase instead:
 
-1. Make a Supabase project and run the file in `supabase/migrations` once.
+1. Make a Supabase project and run the files in `supabase/migrations` once, in the order of their names.
 2. Copy `.env.example` to `.env.local` and fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Never commit `.env.local`.
-3. In Supabase, under Authentication, URL Configuration, set the Site URL to `http://localhost:3400` and allow `http://localhost:3400/shop`.
+3. In Supabase, under Authentication, URL Configuration, set the Site URL to `http://localhost:3400` and allow `http://localhost:3400/shop` and `http://localhost:3400/api/google/back`.
 4. Restart the app.
+
+**Signing in with Google** works with Supabase only. It needs an OAuth client from Google Cloud with `https://<project>.supabase.co/auth/v1/callback` as its redirect address. Put its ID and secret in Supabase under Authentication, Sign In / Providers, Google. The button then appears by itself.
+
+## Bill photos and voice
+
+Both are optional, and each needs a key of your own in `.env.local`:
+
+| Key | What it adds | What is sent |
+|---|---|---|
+| `HF_TOKEN` | Reads bill photos, and puts a question in simpler words when the rules don't follow it | The photo, or the question with the column names. Never the rows of a file |
+| `ELEVENLABS_API_KEY` | Hears questions and reads answers aloud | The recording and the words of the answer |
+
+The figures never come from a language model. A person checks every line read from a photo, and Vyom checks the sums. Without the keys, those buttons say they are off, and the browser's own voice is used where there is one.
 
 ## The trained forecast
 
@@ -68,7 +83,7 @@ Next.js, React, TypeScript and Tailwind CSS. The charts are SVG and the moving d
 |---|---|
 | Reading files, answers, charts and cash calculations | `src/lib` |
 | The app and the home page | `src/office`, `src/home` |
-| Accounts, files, plans and AI keys | `src/server`, `src/app/api` |
+| Accounts, files, sales records, AI keys and voice | `src/server`, `src/app/api` |
 | Supabase tables and access rules | `supabase/migrations` |
 | The trained forecast | `forecast` |
 
