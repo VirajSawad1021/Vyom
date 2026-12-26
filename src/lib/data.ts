@@ -1,4 +1,5 @@
 import { parseCsv } from "./csv.ts";
+import { plural } from "./format.ts";
 
 /**
  * Reads any business's table and looks at it from every side. Nothing here knows what the shop sells:
@@ -213,7 +214,7 @@ export function findings(t: Table, max = 6): Finding[] {
     if (!top || whole <= 0) continue;
     if (k >= 20) {
       const s = Math.min(10, Math.ceil(k / 10)), sum = parts.slice(0, s).reduce((x, p) => x + p.value, 0) / whole;
-      if (sum > (3 * s) / k) found.push({ kind: "biggest", measure: main, view: { measure: main.key, by: d.name }, here: { name: `Top ${s}`, value: sum * whole, n: parts.slice(0, s).reduce((x, p) => x + p.n, 0) }, rest: { name: `Other ${k - s}`, value: (1 - sum) * whole, n: 0 }, score: 2.4 + sum * 2, said: `${s} of your ${k} ${lower(d.name)}s bring ${pct(sum)} of the ${word}.` });
+      if (sum > (3 * s) / k) found.push({ kind: "biggest", measure: main, view: { measure: main.key, by: d.name }, here: { name: `Top ${s}`, value: sum * whole, n: parts.slice(0, s).reduce((x, p) => x + p.n, 0) }, rest: { name: `Other ${k - s}`, value: (1 - sum) * whole, n: 0 }, score: 2.4 + sum * 2, said: `${s} of your ${k} ${plural(lower(d.name))} bring ${pct(sum)} of the ${word}.` });
     } else if (k > 2 && top.value / whole > (order(d.name) ? 1.45 : 1.9) / k) found.push({ kind: "biggest", measure: main, view: { measure: main.key, by: d.name }, here: top, rest: { name: "Everything else", value: whole - top.value, n: N - top.n }, score: 1.4 + (top.value / whole) * k * 0.4, said: `${top.name} ${d.made ? "brings" : "makes up"} ${pct(top.value / whole)} of the ${word}, ${top.value > whole / 2 ? "more than everything else together" : `the most of ${k}`}.` });
     // Sells a lot, earns little.
     if (gain && main !== gain) for (const p of parts) {
