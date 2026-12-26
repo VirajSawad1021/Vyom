@@ -1,6 +1,6 @@
 # Prepare a sales file
 
-Vyom reads any CSV file with one heading for each column and one row for each sale. It works for any kind of business.
+Vyom reads any Excel (`.xlsx`) or CSV file with one heading for each column and one row for each sale. It works for any kind of business.
 
 [example-sales.csv](example-sales.csv) is a made-up bakery you can open in the app to see how it works. It starts like this:
 
@@ -23,13 +23,12 @@ A file needs at least two columns, and one of them has to repeat, such as an ite
 | **Sold through** | Compares the counter, phone, delivery app and so on | One word or phrase for each way |
 | **Outcome** | Where sales are lost | Words such as `Cancelled`, `Returned` or `No-show` for the lost ones |
 
-A column that is different on nearly every row, such as a bill number, is left out, because it can't group anything.
+A column that is different on nearly every row, or that only counts the bills, is left out, because it can't group anything.
 
 ## Check these first
 
-- **Headings are on the first row.** Delete any title or empty rows above them.
-- **Each row is one sale.** Delete total rows, or they are counted as sales.
-- **Dates are numbers.** `5 Jan 2027` is read as a word, not a date.
+- **Each row is one sale.** A title above the headings and a total on the last row are left out for you. Delete any totals in between, or they are counted as sales.
+- **Dates include the year.** `2027-01-05` and `5 Jan 2027` both work.
 - **Day comes before month.** `5/1/2027` is read as 5 January, unless another date in the file, such as `1/25/2027`, shows that the month comes first.
 - **Dates are in the AD calendar.** Nepali (BS) dates are not converted: `10/09/2083` is read as the year 2083 AD.
 - **Decimals use a point.** `12.50` is a number, but `12,50` is not.
@@ -41,25 +40,30 @@ A column that is different on nearly every row, such as a bill number, is left o
 |---|---|
 | Under 28 | No forecast. Everything else works |
 | 28 or more | The next seven days, from the same weekday in past weeks |
-| 98 or more (14 weeks) | A model trained on your own sales can take over, if the [optional forecaster](../README.md#the-trained-forecast) is running and it does clearly better |
+| 70 or more (10 weeks) | A pretrained model joins in, if the [optional forecaster](../README.md#the-trained-forecast) is running |
+| 98 or more (14 weeks) | A model trained on your own sales can take over, if it does clearly better |
 
 The forecast needs a date column. Vyom first tries it on the last two weeks, and shows no forecast if it was off by more than half. If your file covers more than 120 days, choose 28, 14 or 7 days on Insights to see it.
 
-## Save an Excel sheet as CSV
+## Excel and Google Sheets
 
-1. Open the sheet with the sales. Only the open sheet is saved.
-2. Choose **File**, then **Save As** or **Save a Copy**.
-3. Pick **CSV UTF-8 (Comma delimited)**, which keeps Nepali letters.
-4. Save, and open the new `.csv` file in Vyom. If Excel warns that some features will be lost, that is fine: your Excel file stays as it was.
+Open an `.xlsx` file as it is. Vyom reads the sheet with the most rows, and skips hidden sheets. An older `.xls` file, or one with a password, has to be saved again as `.xlsx` or CSV first.
 
-In Google Sheets, choose **File**, **Download**, **Comma-separated values (.csv)**.
+In Google Sheets, choose **File**, **Download**, then **Microsoft Excel (.xlsx)** or **Comma-separated values (.csv)**.
+
+## No sales file yet?
+
+Create an account and open **Records**. Say or type what was sold, such as "5 tea at 20, 2 momo at 150", or take a photo of a paper bill. Check the lines, and add them. They become your sales file.
+
+Always check what a photo or a voice was read as. Untidy handwriting is the hardest to read.
 
 ## Error messages
 
 | Message | How to fix it |
 |---|---|
-| This is an Excel file. In Excel, choose Save as and pick CSV, then try again. | Follow the steps above |
-| This doesn't look like a table. Save it as CSV with one heading for each column. | The file is empty, has one column, or has a title above the headings. Put the headings on the first row |
+| This is an older or password-protected Excel file. In Excel, choose Save as and pick .xlsx or CSV, without a password. | Do what it says, then open the new file |
+| This Excel file has no rows to read. | Check that the sheet with the sales is not hidden |
+| This doesn't look like a table. Save it as CSV with one heading for each column. | The file is empty, has one column, or has no headings |
 | This file has headings but not enough rows to compare. | Add at least two sales |
 | There is nothing to compare by in this file. It needs a column that repeats, such as product, customer or date. | Every column is a number or different on each row. Add an item or a date |
 | This file has more than 50,000 rows. Export a shorter period and try again. | Export fewer months |

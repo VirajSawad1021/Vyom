@@ -51,7 +51,7 @@ npm run build
 
 ## Optional: the trained forecast
 
-Vyom already forecasts without this. It adds a model that can take over when a file covers fourteen weeks or more.
+Vyom already forecasts without this. It adds trained models, for files that cover ten weeks or more.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). It gets the right Python for you.
 2. Keep `npm run dev` running, open a second terminal in the `Vyom` folder, and run:
@@ -60,7 +60,7 @@ Vyom already forecasts without this. It adds a model that can take over when a f
    npm run forecast
    ```
 
-3. The first run downloads its packages. It is ready when you see `Uvicorn running on http://127.0.0.1:8310`. Opening that address should show `{"ok":true}`.
+3. The first run downloads its packages and the model's weights (112 MB). It is ready when you see `Uvicorn running on http://127.0.0.1:8310`. Opening that address should show `{"ok":true}`.
 
 To run its tests, use `uv run pytest` inside the `forecast` folder.
 

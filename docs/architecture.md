@@ -4,7 +4,7 @@ A sales file goes in, plain functions in `src/lib` work out the figures, and eve
 
 ```mermaid
 flowchart LR
-  file["Sales file (CSV)"] --> read["readTable<br/>src/lib/data.ts"]
+  file["Sales file (Excel or CSV)"] --> read["readTable<br/>src/lib/data.ts"]
   plan["Cash plan"] --> engine["decide<br/>src/lib/engine.ts"]
   read --> table["Findings, charts, forecast<br/>src/lib"]
   table --> screens["Screens<br/>src/office"]
@@ -32,7 +32,7 @@ The chat follows written rules, not a language model. A connected AI only asks f
 
 ## Where accounts and files are kept
 
-- **Without an account,** a file is read in the browser and is gone when the page closes. For fourteen weeks or more, only its daily totals go to the server, for the trained forecast.
+- **Without an account,** a file is read in the browser and is gone when the page closes. For ten weeks or more, only its daily totals go to the server, for the trained forecast.
 - **With an account,** files, the cash plan and the AI key are kept in one of two places. `src/server/vault.ts` gives both the same shape, so the rest of the app doesn't need to know which is in use.
 
 | | On this computer | In Supabase |
@@ -50,8 +50,9 @@ The chat follows written rules, not a language model. A connected AI only asks f
 
 1. Under 28 days of sales, there is no forecast.
 2. From 28 days, `board.ts` uses a weighted average of the same weekday in past weeks.
-3. From 98 days, `ahead.ts` also sends the daily totals to the Python service in `forecast`. Its XGBoost model is used only if it beats the average by more than 5% on six earlier weeks, on both measures of error in `forecast/models.py`.
-4. If the service is off or slow, the average stays.
+3. From 70 days, `ahead.ts` also sends the daily totals to the Python service in `forecast`. It averages that forecast with one from a pretrained model, `forecast/chronos.py`.
+4. From 98 days, an XGBoost model trained on the shop's own past competes too. Another way takes over only if it is more than 5% better on six earlier weeks, on both measures of error in `forecast/models.py`.
+5. If the service is off or slow, the average stays.
 
 Whichever is used, it is first tried on the last two weeks. If it was off by more than half, no forecast is shown.
 

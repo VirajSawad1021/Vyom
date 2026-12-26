@@ -6,11 +6,11 @@ An AI intelligence layer for small and medium businesses. It takes a sales file,
 
 ## What it does
 
-- **Insights:** open any sales file saved as CSV, with one row for each sale. See sales day by day, the next seven days, what stands out, what is moving, and the same number from every side, in eleven kinds of chart. Press a bar or drag across days, and every chart follows.
+- **Insights:** open any sales file from Excel or saved as CSV, with one row for each sale. See sales day by day, the next seven days, what stands out, what is moving, and the same number from every side, in eleven kinds of chart. Press a bar or drag across days, and every chart follows.
 - **Dimensions:** every sale is a dot, and the same dots move between a 3D space, a flow, a spiral of weeks, clusters and a skyline.
 - **Chat:** ask by typing or speaking, and name a chart if you want one ("as a donut", "race the dishes"). Every answer shows how it was worked out. Use the orb on any page, or open **Ask** for the chat on one side, its charts on the other, and your older chats.
 - **Talk:** a spoken conversation. It listens, answers aloud with the chart beside it, and listens again until you hang up.
-- **Records:** keep sales in Vyom, typed in or read from a photo of a paper bill. Staff add them, the owner or a manager approves them, and every step stays in a history nobody can edit.
+- **Records:** keep sales in Vyom without a till: say or type "5 tea at 20, 2 momo at 150", or take a photo of a paper bill. Staff add them, the owner or a manager approves them, and every step stays in a history nobody can edit.
 - **Cash:** how much is safe to spend today, and what to restock with it.
 - **Connect AI:** Claude, or any AI that speaks MCP, can ask Vyom for the figures.
 
@@ -73,7 +73,18 @@ This part is optional. It needs [uv](https://docs.astral.sh/uv/), and runs in a 
 npm run forecast
 ```
 
-With fourteen weeks of sales or more, an XGBoost model trained on that business's own past competes with a weighted average of the same weekday in past weeks. It is used only when it is clearly better on six earlier weeks. The service gets daily totals only, and keeps nothing. Without it, the average is used.
+With ten weeks of sales or more, a small pretrained model ([Chronos-2 small](https://huggingface.co/autogluon/chronos-2-small), run here in plain numpy) is mixed with a weighted average of the same weekday in past weeks. From fourteen weeks, an XGBoost model trained on that business's own past competes with it, and whichever did clearly better on six earlier weeks is used. The choice is made again whenever new sales arrive. The service gets daily totals only, and keeps nothing. Without it, the average is used.
+
+Tested on 80 real shops that took no part in building it, four weeks each. Error a day, for the middle shop:
+
+| | Average of past weeks | Vyom's forecast | Better on |
+|---|---|---|---|
+| 40 drugstores | 17.4% | **13.0%** | 92% of them |
+| 40 restaurants | 51.4% | **48.5%** | 90% of them |
+
+Uneven days stay hard to forecast, so the screen always says how far off it was, and shows nothing above 50%.
+
+On Vercel, `api/ahead.py` runs the same forecaster next to the app.
 
 ## How it is built
 
