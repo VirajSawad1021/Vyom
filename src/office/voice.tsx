@@ -15,7 +15,7 @@ let voice: Voice = "";
 const hearing = new Set<() => void>(), now = (v: Voice) => { voice = v; hearing.forEach((f) => f()); };
 export const useVoice = () => useSyncExternalStore((f) => { hearing.add(f); return () => { hearing.delete(f); }; }, () => voice, () => "" as Voice);
 
-const BLOCKED = "The microphone is blocked for this page. Allow it in your browser, or type instead.", SILENT = "I didn't hear anything. Try again, or type instead.", FAILED = "Listening didn't work this time. Type your question instead.";
+const BLOCKED = "The microphone is blocked for this page. Allow it in your browser, or type instead.", SILENT = "I didn't hear anything. Try again, or type instead.", FAILED = "Listening didn't work this time. Type it instead.";
 const records = () => !!navigator.mediaDevices?.getUserMedia && "MediaRecorder" in window;
 // Set once the server says it can't listen. The browser's own speech service takes over then, where there is one.
 let off = false;
@@ -71,12 +71,12 @@ export async function listen({ stop, words, reading }: { stop: AbortSignal; word
     if (r.status === 503) off = true;
     if (!r.ok) throw new Error(off && ear() ? "Listening didn't work this time. Try once more, or type." : FAILED);
     return ((await r.json()) as { text: string }).text || null;
-  } catch (e) { const x = e as Error; throw new Error(x.name === "NotAllowedError" ? BLOCKED : x.name === "NotFoundError" ? "No microphone was found. Type your question instead." : x.name === "Error" ? x.message : FAILED); }
+  } catch (e) { const x = e as Error; throw new Error(x.name === "NotAllowedError" ? BLOCKED : x.name === "NotFoundError" ? "No microphone was found. Type it instead." : x.name === "Error" ? x.message : FAILED); }
   finally { loud = 0; if (voice === "listening") now(""); }
 }
 
 /** Speak a question instead of typing it. ElevenLabs turns it into words, or the browser does when that is off. */
-export function Mic({ words, done, say, disabled }: { words: (t: string) => void; done: (t: string) => void; say: (problem: string) => void; disabled?: boolean }) {
+export function Mic({ words, done, say, disabled, label = "Ask with your voice" }: { label?: string; words: (t: string) => void; done: (t: string) => void; say: (problem: string) => void; disabled?: boolean }) {
   const can = useSyncExternalStore(() => () => {}, () => records() || !!ear(), () => false), [on, setOn] = useState<"" | "listening" | "reading">(""), stop = useRef<AbortController | null>(null);
   if (!can) return null;
   const start = async () => {
@@ -85,7 +85,7 @@ export function Mic({ words, done, say, disabled }: { words: (t: string) => void
     try { const text = await listen({ stop: stop.current.signal, words, reading: () => setOn("reading") }); if (text) { words(text); done(text); } else say(SILENT); } catch (e) { say((e as Error).message); }
     setOn("");
   };
-  return <button type="button" onClick={() => void start()} disabled={disabled || on === "reading"} aria-pressed={!!on} aria-label={on === "reading" ? "Working out what you said" : on ? "Stop listening" : "Ask with your voice"} title="What you say is sent to ElevenLabs, which turns it into text" className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors", on ? "bg-go text-white motion-safe:animate-pulse" : "hover:bg-wash-2")}><Icon name="mic" size={20} /></button>;
+  return <button type="button" onClick={() => void start()} disabled={disabled || on === "reading"} aria-pressed={!!on} aria-label={on === "reading" ? "Working out what you said" : on ? "Stop listening" : label} title="What you say is sent to ElevenLabs, which turns it into text" className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors", on ? "bg-go text-white motion-safe:animate-pulse" : "hover:bg-wash-2")}><Icon name="mic" size={20} /></button>;
 }
 let playing: HTMLAudioElement | null = null, said = 0, finish = () => {}, meter: { box: AudioContext; ear: AnalyserNode; wave: Float32Array<ArrayBuffer> } | null = null;
 /** How loud it is right now, from 0 to 1: the person's voice, or Vyom's. */

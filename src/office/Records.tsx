@@ -5,9 +5,11 @@ import { toCsv } from "@/lib/csv";
 import { count, date, rs } from "@/lib/format";
 import type { FileInfo } from "@/lib/home";
 import type { BillRead } from "@/lib/bill";
+import { jot, type Jotted, type Known } from "@/lib/jot";
 import { differs, ENOUGH_SALES, judges, told, total, type Book, type Counts, type Entry, type Event, type Person, type Sale, type State, type What } from "@/lib/records";
 import { Icon } from "./icons";
 import { call, useShop } from "./store";
+import { Mic } from "./voice";
 import { Btn, cx, save, Sheet, Tag, type Tone } from "./ui";
 
 type Tab = "todo" | "back" | "approved" | "removed" | "history" | "team";
@@ -22,7 +24,7 @@ const many = (l: Entry[]) => l.reduce((s, e) => s + total(e.sale), 0);
 /** Old and new values, side by side. */
 const Diff = ({ a, b }: { a: Sale; b: Sale }) => <ul className="space-y-0.5">{differs(a, b).map((d) => <li key={d.key}><span className="text-dim">{d.name}:</span> <s className="text-dim">{shown(d.key, d.was)}</s> <Icon name="arrow" size={13} className="mx-0.5 inline text-dim" /> <b className="font-semibold">{shown(d.key, d.now)}</b></li>)}</ul>;
 
-type Line = { item: string; units: string; each: string; way: string; doubt?: string };
+type Line = { item: string; units: string; each: string; way: string; doubt?: string; shared?: string };
 const EMPTY: Line = { item: "", units: "1", each: "", way: "" };
 /** A phone photo is far bigger than reading it needs, so it is made smaller before it is sent. */
 async function shrink(f: File): Promise<string> {
@@ -40,6 +42,32 @@ function Photo({ src }: { src: string }) {
   const [near, setNear] = useState(false);
   // eslint-disable-next-line @next/next/no-img-element -- It is a private photo held in the page, not a file with an address.
   return <button type="button" aria-label={near ? "Show the whole bill" : "Look closer at the bill"} onClick={() => setNear(!near)} className={cx("block w-full overflow-auto rounded-[14px] bg-wash-2", near ? "max-h-[60vh] cursor-zoom-out" : "cursor-zoom-in")}><img src={src} alt="The bill these sales came from" className={cx("mx-auto block", near ? "w-[180%] max-w-none" : "max-h-[240px] max-w-full object-contain")} /></button>;
+}
+/** Sales in a person's own words, spoken or typed, turned into lines. */
+function Say({ name, known, found, say }: { name: string; known: Known[]; found: (l: Jotted[]) => void; say: (problem: string) => void }) {
+  const id = useId(), [said, setSaid] = useState("");
+  const go = (text: string) => {
+    const got = jot(text, known);
+    if (!got.length) return say("No sales were found in that. Try it like this: 5 tea at 20, 2 momo at 150.");
+    say(""); setSaid(""); found(got);
+  };
+  return (
+    <div className="mb-6"><label htmlFor={id} className="block text-[16px] font-semibold">{name}</label>
+      <div className="mt-1.5 flex items-end gap-1 rounded-[18px] border border-line-2 bg-white p-1.5 focus-within:border-lit"><textarea id={id} rows={1} value={said} maxLength={2000} placeholder="5 tea at 20, 2 momo at 150" onChange={(e) => { say(""); setSaid(e.target.value); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (said.trim()) go(said); } }} className="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-[16px] leading-[24px] outline-none placeholder:text-dim" /><Mic label="Say what you sold" words={setSaid} done={go} say={say} />{said.trim() && <button type="button" onClick={() => go(said)} className="h-11 shrink-0 rounded-full bg-ink px-4 text-[15px] font-semibold text-white">Fill in</button>}</div></div>
+  );
+}
+/** The same box for a visitor. Nothing typed here is kept. */
+function Try() {
+  const [lines, setLines] = useState<Jotted[]>([]), [bad, setBad] = useState(""), sum = lines.reduce((s, l) => s + Math.round(Number(l.units) * Number(l.each)), 0);
+  return (
+    <section aria-label="Try adding sales" className="mt-10 max-w-[620px] rounded-[22px] bg-white p-5 shadow-[0_24px_60px_-32px_rgb(11_23_56/.35)]">
+      <Say name="No till? Say or type what you sold" known={lines.filter((l) => l.each).map((l) => ({ item: l.item, each: Number(l.each), way: l.way }))} found={(got) => setLines((l) => [...l, ...got].slice(-30))} say={setBad} />
+      {bad && <p role="alert" className="-mt-3 mb-4 text-[15px] font-medium text-bad">{bad}</p>}
+      {lines.length ? <><ul aria-live="polite">{lines.map((l, i) => <li key={i} className="enter border-t border-line py-2.5 text-[16px]"><span className="flex items-baseline justify-between gap-4"><b className="min-w-0 truncate font-semibold">{l.item}</b><span className="num shrink-0 text-dim">{l.units} at {l.each ? rs(Number(l.each)) : "?"}</span></span>{l.doubt && <span className="block text-[14px] leading-[20px] text-warn">{l.doubt}</span>}</li>)}</ul>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-3 text-[15px] text-dim"><span>Only a try: nothing here is kept.</span><b className="num text-[20px] font-semibold text-ink">{rs(sum)}</b></p></>
+        : <button type="button" onClick={() => setLines(jot("5 tea at 20, 2 momo at 150 and a coffee for 80"))} className="-mt-2 min-h-9 text-[15px] font-semibold text-go hover:underline">Show me an example</button>}
+    </section>
+  );
 }
 /** Several sales at once, the way they stand on a bill or in a notebook. */
 function AddSales({ known, close, add, owner }: { known: Entry[]; owner: boolean; close: () => void; add: (sales: unknown[], photo: string | null) => Promise<void> }) {
@@ -74,6 +102,7 @@ function AddSales({ known, close, add, owner }: { known: Entry[]; owner: boolean
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           {photo ? <div className="mb-6"><Photo src={photo} /><div className="mt-2 flex items-center justify-between gap-3 text-[15px]"><p role="status" className="text-dim">{reading ? <span className="font-semibold text-go motion-safe:animate-pulse">Reading the bill</span> : "Kept with these sales as proof."}</p><button type="button" onClick={drop} className="shrink-0 whitespace-nowrap rounded-full px-3 py-2 font-semibold hover:bg-ink/6">Take the photo off</button></div></div>
             : <label className={cx("mb-6 flex cursor-pointer items-center gap-4 rounded-[18px] bg-sky p-4 transition-colors hover:bg-[#d5e3ff] has-focus-visible:outline-2 has-focus-visible:outline-lit", reading && "pointer-events-none opacity-60")}><span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-go text-white"><Icon name="camera" size={22} /></span><span><b className="block text-[16px] font-semibold">{reading ? "Opening the photo" : "Fill this in from a bill photo"}</b><span className="block text-[14px] leading-[20px] text-dim">An AI model on Hugging Face reads it. You check every line before it is added.</span></span><input type="file" accept="image/*" className="sr-only" disabled={reading} onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ""; }} /></label>}
+          <Say name="Or say or type what you sold" known={known.map((e) => e.sale)} found={(got) => setLines((l) => [...l.filter((x) => x.item.trim() || x.each), ...got].slice(0, 100))} say={setBad} />
           {notes.length > 0 && <ul className="mb-6 space-y-1 rounded-[14px] bg-warn-soft px-4 py-3 text-[15px] leading-[22px]">{notes.map((x) => <li key={x}>{x}</li>)}</ul>}
           <label className="block text-[15px] font-semibold">Day they were sold<input type="date" className="input mt-1 block !h-11 w-[190px]" required max={today()} value={day} onChange={(e) => setDay(e.target.value)} /></label>
           <datalist id={`${id}i`}>{[...items.keys()].slice(0, 200).map((x) => <option key={x} value={x} />)}</datalist><datalist id={`${id}w`}>{ways.map((x) => <option key={x} value={x} />)}</datalist>
@@ -84,7 +113,7 @@ function AddSales({ known, close, add, owner }: { known: Entry[]; owner: boolean
               <label className="min-w-0">Price, Rs.<input className="input num mt-1 !h-11 w-full" inputMode="numeric" value={l.each} onChange={(e) => set(i, { each: e.target.value.replace(/\D/g, "").slice(0, 7) })} /></label>
               <label className="min-w-0">Sold through<input className="input mt-1 !h-11 w-full" list={`${id}w`} maxLength={40} autoComplete="off" placeholder="Optional" value={l.way} onChange={(e) => set(i, { way: e.target.value })} /></label>
               <button type="button" disabled={lines.length === 1} aria-label={`Take out line ${i + 1}`} onClick={() => setLines((o) => o.filter((_, j) => j !== i))} className="grid h-11 w-9 place-items-center rounded-[8px] text-dim enabled:hover:bg-bad-soft enabled:hover:text-bad disabled:opacity-30"><Icon name="x" size={17} /></button>
-              {l.doubt && <p className="col-span-full text-[14px] font-medium leading-[20px] text-warn">{l.doubt}</p>}
+              {l.doubt && <p className="col-span-full text-[14px] font-medium leading-[20px] text-warn">{l.doubt}{l.shared && <button type="button" onClick={() => set(i, { each: l.shared!, shared: undefined })} className="ml-2 min-h-8 font-semibold text-go underline underline-offset-3">It was for all {l.units}</button>}</p>}
             </li>))}</ol>
           <button type="button" disabled={lines.length >= 100} onClick={more} className="mt-3 flex h-11 items-center gap-2 rounded-full px-3 text-[15px] font-semibold text-go hover:bg-sky"><Icon name="plus" size={18} />Another line</button>
         </div>
@@ -182,7 +211,7 @@ function Log() {
   );
 }
 
-const STEPS = [["Add", "You or your staff type in what was sold, or take a photo of the bill."], ["Check", "You or a manager approve it, or send it back with a note."], ["Count", "Only approved sales reach your charts and answers."]];
+const STEPS = [["Add", "You or your staff say or type what was sold, or take a photo of the bill."], ["Check", "You or a manager approve it, or send it back with a note."], ["Count", "Only approved sales reach your charts and answers."]];
 const Three = () => <ol className="mt-8 grid gap-6 @2xl:grid-cols-3">{STEPS.map(([a, b], i) => <li key={a} className="border-t-2 border-ink pt-4"><b className="flex items-baseline gap-2.5 text-[20px] font-semibold"><span className="num text-go">{i + 1}</span>{a}</b><p className="mt-1 text-[16px] leading-[24px] text-dim">{b}</p></li>)}</ol>;
 
 /** Where a business keeps its own sales: added, checked, and never quietly changed. */
@@ -209,6 +238,7 @@ export function Records() {
     <div className="mx-auto max-w-[980px] px-5 pb-20 pt-8 md:px-8 md:pt-14">
       <h1 className="max-w-[16ch] text-[clamp(32px,4.2vw,56px)] font-semibold leading-[1.05] tracking-[-0.022em]">Sales records you can trust</h1>
       <p className="mt-4 max-w-[56ch] text-[18px] leading-[27px] text-dim">Your team adds sales as they happen. Nothing counts until it is approved, and every change shows who made it, when and why.</p>
+      <Try />
       <Three />
       <div className="mt-10 flex flex-wrap gap-3"><Btn go className="big" onClick={() => setSigning("new")}>Create an account</Btn><Btn className="big" onClick={() => setSigning("back")}>Sign in or join a team</Btn></div>
     </div>

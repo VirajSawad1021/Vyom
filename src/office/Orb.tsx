@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useShop } from "./store";
 import { cx } from "./ui";
@@ -20,6 +21,8 @@ export function Face({ size, follow }: { size: number; follow?: boolean }) {
 const EDGE = 20, BALL = 64;
 /** The orb sits over the page, out of the way. Press it to talk, or drag it to another place. `children` is the small chat beside it. */
 export function Orb({ open, press, children }: { open: boolean; press: () => void; children: React.ReactNode }) {
+  // On Dimensions the hint would cover what the colours mean.
+  const crowded = usePathname() === "/shop/dimensions";
   // Where it sits, measured from the bottom right corner, and which way its chat has room to open.
   const [at, setAt] = useState<{ x: number; y: number; left: boolean; down: boolean; room?: number }>({ x: EDGE, y: EDGE, left: false, down: false }), grip = useRef<{ px: number; py: number; x: number; y: number; far: boolean } | null>(null), moved = useRef(false);
   const place = (x: number, y: number) => { const W = document.documentElement.clientWidth, H = innerHeight, nx = Math.min(W - BALL - EDGE, Math.max(EDGE, x)), ny = Math.min(H - BALL - 76, Math.max(EDGE, y)); const down = ny + BALL / 2 > H / 2; setAt({ x: nx, y: ny, left: nx + BALL / 2 > W / 2, down, room: (down ? ny : H - ny - BALL) - 24 }); };
@@ -36,7 +39,7 @@ export function Orb({ open, press, children }: { open: boolean; press: () => voi
         onClick={() => { if (moved.current) { moved.current = false; return; } press(); }}
         onKeyDown={(e) => { const k = { ArrowLeft: [24, 0], ArrowRight: [-24, 0], ArrowUp: [0, 24], ArrowDown: [0, -24] }[e.key]; if (k) { e.preventDefault(); place(at.x + k[0], at.y + k[1]); } }}>
         <Face size={BALL} follow />
-        {!open && <span aria-hidden className="orb-hint">Ask me anything</span>}
+        {!open && !crowded && <span aria-hidden className="orb-hint">Ask me anything</span>}
       </button>
     </div>
   );
