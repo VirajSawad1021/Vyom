@@ -49,7 +49,7 @@ export function askData(t: Table, q: string): Answer | null {
   let by = groups.filter((c) => c.kind === "group" && !(c.name in only) && words(c.name).map(stem).filter((x) => x.length > 2 && !["the", "of", "by"].includes(x)).some((x) => (x === "day" || x === "week" || x === "time" ? false : free.includes(x)))).map((c) => c.name);
   const maybe = (n: string) => { if (groups.some((c) => c.name === n) && !(n in only) && !by.includes(n)) by.push(n); };
   if (has("day", "weekday", "weekend", "busiest", "quietest")) maybe(DAY);
-  if (has("time", "hour", "evening", "morning", "afternoon") && !(TIME in only)) maybe(TIME);
+  if (has("time", "hour", "evening", "morning", "afternoon", "night") && !(TIME in only)) maybe(TIME);
   if (has("month")) maybe("Month");
   if (has("when")) { maybe(DAY); maybe(TIME); }
   if (has("who") && !by.length) { const c = groups.find((c) => /customer|client|staff|stylist|seller/i.test(c.name)); if (c) maybe(c.name); }

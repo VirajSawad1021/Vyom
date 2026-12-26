@@ -14,7 +14,7 @@ export type Part = { name: string; value: number; n: number };
 export type Finding = { said: string; view: View; /** The place it is about, against the rest. */ here: Part; rest: Part; measure: Measure; kind: "lost" | "biggest" | "worth" | "thin" | "trend" };
 
 const NONE = "Not given", DAY = "Day of the week", TIME = "Time of day", MONTH = "Month";
-const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], TIMES = ["Morning", "Afternoon", "Evening"];
+const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], TIMES = ["Morning", "Afternoon", "Evening", "Night"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const BAD = /cancel|return|refund|sent back|no.?show|wast|expir|spoil|void|fail|reject|damag|unpaid|missed|lost/i;
 const MAX_ROWS = 50_000;
@@ -27,7 +27,8 @@ const number = (cell: string) => {
   const t = s.replace(/^\((.*)\)$/, "-$1").replace(/rs\.?|npr|inr|usd|[$₹€£%,\s]/gi, "");
   return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
 };
-const clock = (s: string) => { const m = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?/i); if (!m) return null; const h = (Number(m[1]) % (m[3] ? 12 : 24)) + (/pm/i.test(m[3] ?? "") ? 12 : 0); return h < 12 ? TIMES[0] : h < 17 ? TIMES[1] : TIMES[2]; };
+/** Morning from 5, Afternoon from 12, Evening from 17 and Night from 21, until 5 the next morning. */
+const clock = (s: string) => { const m = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?/i); if (!m) return null; const h = (Number(m[1]) % (m[3] ? 12 : 24)) + (/pm/i.test(m[3] ?? "") ? 12 : 0); return TIMES[h < 5 || h >= 21 ? 3 : h < 12 ? 0 : h < 17 ? 1 : 2]; };
 const iso = (y: number, m: number, d: number) => { const t = new Date(Date.UTC(y < 100 ? 2000 + y : y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null; };
 const monthNo = (s: string) => { const n = s.toLowerCase(); return n === "sept" ? 9 : MONTHS.findIndex((m) => m.toLowerCase() === n || m.slice(0, 3).toLowerCase() === n) + 1; };
 /** Reads 2027-01-05, 5/1/2027 and 5 Jan 2027. When a file never shows whether the day or the month comes first, the day does. */
