@@ -14,6 +14,8 @@ An AI intelligence layer for small and medium businesses. It takes a sales file,
 
 Four sample businesses are included to explore: a café, a grocery, a salon and a clothes shop.
 
+To use your own sales, see [how to prepare a sales file](docs/sales-file.md). It comes with an example file.
+
 ## Run it
 
 Needs Node 22.13 or newer.

@@ -1,0 +1,305 @@
+Date,Time,Item,Category,Quantity,Amount,Sold through,Outcome
+2026-10-05,10:18,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-10-05,10:29,Cupcake,Cakes,3,Rs. 360,Phone,Sold
+2026-10-05,15:24,Doughnut,Snacks,2,Rs. 140,Phone,Sold
+2026-10-05,15:45,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-10-06,08:25,Birthday cake,Cakes,1,Rs. 1200,Online,Sold
+2026-10-06,15:06,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-10-06,17:23,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-10-06,17:55,Cupcake,Cakes,1,Rs. 120,Online,Sold
+2026-10-07,08:04,Bread loaf,Bread,2,Rs. 180,Online,Sold
+2026-10-07,10:42,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-10-07,10:48,Doughnut,Snacks,2,Rs. 140,Phone,Sold
+2026-10-07,17:08,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-10-08,08:19,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-10-08,12:01,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-10-08,15:22,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-08,17:17,Patties,Snacks,4,Rs. 320,Counter,Sold
+2026-10-08,17:37,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-09,08:01,Dinner rolls,Bread,2,Rs. 120,Phone,Sold
+2026-10-09,10:20,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-10-09,15:13,Birthday cake,Cakes,1,Rs. 1200,Phone,Sold
+2026-10-09,15:25,Dinner rolls,Bread,1,Rs. 60,Phone,Sold
+2026-10-09,15:38,Patties,Snacks,3,Rs. 240,Counter,Sold
+2026-10-09,17:48,Dinner rolls,Bread,2,Rs. 120,Phone,Sold
+2026-10-10,08:24,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-10-10,08:48,Cupcake,Cakes,2,Rs. 240,Phone,Sold
+2026-10-10,10:02,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-10-10,12:35,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-10-10,15:21,Cupcake,Cakes,4,Rs. 480,Online,Sold
+2026-10-10,17:13,Cupcake,Cakes,2,Rs. 240,Phone,Sold
+2026-10-10,17:17,Dinner rolls,Bread,1,Rs. 60,Online,Sold
+2026-10-10,17:26,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-11,08:07,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-10-11,08:08,Bread loaf,Bread,1,Rs. 90,Online,Sold
+2026-10-11,08:40,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-10-11,08:46,Doughnut,Snacks,3,Rs. 210,Counter,Sold
+2026-10-11,08:57,Birthday cake,Cakes,1,Rs. 1200,Online,Sold
+2026-10-11,10:03,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-10-11,15:06,Bread loaf,Bread,4,Rs. 360,Counter,Sold
+2026-10-12,08:17,Doughnut,Snacks,2,Rs. 140,Online,Sold
+2026-10-12,12:00,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-10-12,15:33,Patties,Snacks,1,Rs. 80,Phone,Sold
+2026-10-12,15:48,Doughnut,Snacks,3,Rs. 210,Counter,Sold
+2026-10-13,10:39,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-10-13,10:44,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-10-13,15:06,Dinner rolls,Bread,3,Rs. 180,Online,Sold
+2026-10-13,17:19,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-10-14,10:09,Bread loaf,Bread,2,Rs. 180,Online,Sold
+2026-10-14,10:43,Dinner rolls,Bread,4,Rs. 240,Online,Sold
+2026-10-14,15:57,Dinner rolls,Bread,1,Rs. 60,Online,Sold
+2026-10-14,17:13,Cupcake,Cakes,1,Rs. 120,Online,Sold
+2026-10-15,12:47,Cupcake,Cakes,2,Rs. 240,Online,Sold
+2026-10-15,15:35,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-10-15,15:53,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-10-15,17:32,Cupcake,Cakes,4,Rs. 480,Counter,Sold
+2026-10-15,17:58,Dinner rolls,Bread,4,Rs. 240,Online,Cancelled
+2026-10-16,08:30,Dinner rolls,Bread,4,Rs. 240,Counter,Sold
+2026-10-16,10:48,Birthday cake,Cakes,1,Rs. 1200,Counter,Cancelled
+2026-10-16,15:29,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-10-16,15:47,Birthday cake,Cakes,1,Rs. 1200,Phone,Sold
+2026-10-16,17:04,Bread loaf,Bread,2,Rs. 180,Online,Sold
+2026-10-16,17:54,Patties,Snacks,3,Rs. 240,Counter,Sold
+2026-10-17,08:10,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-10-17,10:18,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-10-17,15:40,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-10-17,15:41,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-10-17,17:48,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-10-17,17:52,Patties,Snacks,3,Rs. 240,Counter,Sold
+2026-10-17,17:53,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-10-17,17:56,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-10-18,08:39,Cupcake,Cakes,4,Rs. 480,Online,Cancelled
+2026-10-18,10:05,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-18,10:53,Patties,Snacks,3,Rs. 240,Counter,Sold
+2026-10-18,12:46,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-10-18,15:44,Birthday cake,Cakes,1,Rs. 1200,Online,Sold
+2026-10-18,17:41,Bread loaf,Bread,4,Rs. 360,Counter,Sold
+2026-10-18,17:41,Bread loaf,Bread,4,Rs. 360,Online,Cancelled
+2026-10-19,12:29,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-10-19,17:23,Dinner rolls,Bread,2,Rs. 120,Phone,Sold
+2026-10-19,17:34,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-19,17:40,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-10-20,10:05,Dinner rolls,Bread,4,Rs. 240,Online,Sold
+2026-10-20,12:51,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-10-20,15:55,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-10-20,17:46,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-10-21,08:03,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-10-21,15:53,Bread loaf,Bread,1,Rs. 90,Phone,Sold
+2026-10-21,17:29,Bread loaf,Bread,2,Rs. 180,Online,Sold
+2026-10-21,17:35,Cupcake,Cakes,3,Rs. 360,Online,Sold
+2026-10-22,08:26,Birthday cake,Cakes,1,Rs. 1200,Phone,Sold
+2026-10-22,10:13,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-10-22,10:54,Patties,Snacks,2,Rs. 160,Counter,Cancelled
+2026-10-22,17:27,Patties,Snacks,4,Rs. 320,Counter,Sold
+2026-10-22,17:55,Doughnut,Snacks,1,Rs. 70,Phone,Sold
+2026-10-23,08:39,Patties,Snacks,2,Rs. 160,Online,Sold
+2026-10-23,10:07,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-10-23,10:28,Doughnut,Snacks,3,Rs. 210,Counter,Sold
+2026-10-23,12:10,Doughnut,Snacks,3,Rs. 210,Online,Sold
+2026-10-23,12:13,Dinner rolls,Bread,4,Rs. 240,Counter,Sold
+2026-10-23,15:00,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-10-24,08:06,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-10-24,08:12,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-24,08:45,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-10-24,10:50,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-10-24,10:53,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-10-24,15:18,Bread loaf,Bread,2,Rs. 180,Phone,Sold
+2026-10-24,17:20,Cupcake,Cakes,2,Rs. 240,Online,Sold
+2026-10-24,17:39,Cupcake,Cakes,3,Rs. 360,Online,Sold
+2026-10-25,10:08,Bread loaf,Bread,1,Rs. 90,Phone,Sold
+2026-10-25,12:38,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-10-25,15:33,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-10-25,17:26,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-10-25,17:46,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-10-25,17:47,Patties,Snacks,2,Rs. 160,Online,Sold
+2026-10-25,17:52,Dinner rolls,Bread,3,Rs. 180,Counter,Sold
+2026-10-26,08:55,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-10-26,15:05,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-26,15:49,Patties,Snacks,4,Rs. 320,Counter,Sold
+2026-10-26,17:10,Cupcake,Cakes,2,Rs. 240,Online,Sold
+2026-10-27,08:36,Bread loaf,Bread,4,Rs. 360,Counter,Sold
+2026-10-27,15:11,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-27,15:17,Cupcake,Cakes,4,Rs. 480,Counter,Sold
+2026-10-27,15:42,Dinner rolls,Bread,3,Rs. 180,Counter,Sold
+2026-10-28,12:23,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-10-28,17:07,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-10-28,17:08,Dinner rolls,Bread,4,Rs. 240,Counter,Sold
+2026-10-28,17:15,Bread loaf,Bread,1,Rs. 90,Phone,Sold
+2026-10-29,08:34,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-10-29,10:21,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-10-29,12:35,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-10-29,17:26,Dinner rolls,Bread,2,Rs. 120,Online,Sold
+2026-10-29,17:39,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-10-30,08:32,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-10-30,08:38,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-10-30,10:08,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-10-30,10:22,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-10-30,15:48,Dinner rolls,Bread,4,Rs. 240,Online,Sold
+2026-10-30,15:53,Birthday cake,Cakes,1,Rs. 1200,Phone,Sold
+2026-10-31,10:11,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-10-31,12:04,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-10-31,12:37,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-10-31,17:11,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-10-31,17:16,Birthday cake,Cakes,1,Rs. 1200,Phone,Sold
+2026-10-31,17:22,Doughnut,Snacks,4,Rs. 280,Phone,Sold
+2026-10-31,17:38,Cupcake,Cakes,2,Rs. 240,Phone,Sold
+2026-10-31,17:55,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-11-01,08:09,Birthday cake,Cakes,1,Rs. 1200,Phone,Sold
+2026-11-01,12:23,Cupcake,Cakes,1,Rs. 120,Online,Sold
+2026-11-01,12:28,Cupcake,Cakes,1,Rs. 120,Phone,Sold
+2026-11-01,12:37,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-01,15:00,Cupcake,Cakes,2,Rs. 240,Online,Sold
+2026-11-01,17:23,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-11-01,17:48,Doughnut,Snacks,1,Rs. 70,Online,Cancelled
+2026-11-02,12:39,Dinner rolls,Bread,4,Rs. 240,Counter,Sold
+2026-11-02,15:08,Bread loaf,Bread,3,Rs. 270,Online,Sold
+2026-11-02,17:00,Dinner rolls,Bread,1,Rs. 60,Online,Sold
+2026-11-02,17:30,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-03,15:03,Doughnut,Snacks,3,Rs. 210,Phone,Sold
+2026-11-03,15:10,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-11-03,15:27,Dinner rolls,Bread,1,Rs. 60,Online,Cancelled
+2026-11-03,17:59,Doughnut,Snacks,1,Rs. 70,Online,Cancelled
+2026-11-04,08:15,Doughnut,Snacks,1,Rs. 70,Online,Sold
+2026-11-04,12:28,Doughnut,Snacks,1,Rs. 70,Phone,Sold
+2026-11-04,15:19,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-11-04,17:12,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-11-05,08:43,Cupcake,Cakes,2,Rs. 240,Online,Cancelled
+2026-11-05,12:24,Cupcake,Cakes,3,Rs. 360,Phone,Sold
+2026-11-05,12:28,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-11-05,12:30,Doughnut,Snacks,1,Rs. 70,Online,Sold
+2026-11-05,17:13,Bread loaf,Bread,1,Rs. 90,Online,Cancelled
+2026-11-06,08:02,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-11-06,10:27,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-11-06,12:16,Cupcake,Cakes,2,Rs. 240,Online,Sold
+2026-11-06,15:03,Patties,Snacks,2,Rs. 160,Phone,Sold
+2026-11-06,17:25,Bread loaf,Bread,1,Rs. 90,Online,Sold
+2026-11-06,17:41,Patties,Snacks,3,Rs. 240,Counter,Sold
+2026-11-07,08:30,Cupcake,Cakes,1,Rs. 120,Online,Sold
+2026-11-07,12:02,Dinner rolls,Bread,1,Rs. 60,Online,Cancelled
+2026-11-07,12:25,Dinner rolls,Bread,3,Rs. 180,Counter,Sold
+2026-11-07,15:13,Cupcake,Cakes,2,Rs. 240,Phone,Sold
+2026-11-07,15:16,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-11-07,17:36,Cupcake,Cakes,2,Rs. 240,Online,Cancelled
+2026-11-07,17:38,Dinner rolls,Bread,3,Rs. 180,Online,Sold
+2026-11-07,17:57,Patties,Snacks,4,Rs. 320,Counter,Sold
+2026-11-08,08:10,Doughnut,Snacks,2,Rs. 140,Phone,Sold
+2026-11-08,08:23,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-11-08,10:09,Patties,Snacks,2,Rs. 160,Online,Sold
+2026-11-08,15:26,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-08,15:39,Doughnut,Snacks,4,Rs. 280,Counter,Sold
+2026-11-08,17:16,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-08,17:47,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-11-09,15:26,Cupcake,Cakes,3,Rs. 360,Online,Cancelled
+2026-11-09,15:39,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-11-09,17:25,Dinner rolls,Bread,2,Rs. 120,Online,Sold
+2026-11-09,17:44,Cupcake,Cakes,1,Rs. 120,Phone,Sold
+2026-11-10,08:12,Dinner rolls,Bread,3,Rs. 180,Counter,Sold
+2026-11-10,10:21,Cupcake,Cakes,3,Rs. 360,Online,Sold
+2026-11-10,10:45,Birthday cake,Cakes,1,Rs. 1200,Online,Cancelled
+2026-11-10,17:34,Bread loaf,Bread,2,Rs. 180,Online,Sold
+2026-11-11,08:55,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-11-11,10:09,Doughnut,Snacks,2,Rs. 140,Online,Sold
+2026-11-11,12:49,Doughnut,Snacks,2,Rs. 140,Online,Cancelled
+2026-11-11,17:59,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-12,10:31,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-11-12,10:40,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-11-12,15:03,Doughnut,Snacks,3,Rs. 210,Counter,Sold
+2026-11-12,17:52,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-11-12,17:53,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-11-13,08:02,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-11-13,08:21,Dinner rolls,Bread,3,Rs. 180,Online,Sold
+2026-11-13,08:45,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-11-13,15:49,Dinner rolls,Bread,4,Rs. 240,Phone,Sold
+2026-11-13,17:23,Dinner rolls,Bread,2,Rs. 120,Phone,Sold
+2026-11-13,17:57,Doughnut,Snacks,1,Rs. 70,Phone,Sold
+2026-11-14,08:10,Bread loaf,Bread,1,Rs. 90,Online,Sold
+2026-11-14,08:22,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-11-14,10:33,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-11-14,10:47,Patties,Snacks,3,Rs. 240,Online,Sold
+2026-11-14,15:16,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-11-14,15:28,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-11-14,15:50,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-11-14,17:20,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-11-15,08:41,Bread loaf,Bread,2,Rs. 180,Online,Cancelled
+2026-11-15,08:52,Cupcake,Cakes,4,Rs. 480,Online,Cancelled
+2026-11-15,10:21,Bread loaf,Bread,1,Rs. 90,Online,Sold
+2026-11-15,12:02,Cupcake,Cakes,2,Rs. 240,Online,Sold
+2026-11-15,17:10,Cupcake,Cakes,4,Rs. 480,Counter,Sold
+2026-11-15,17:15,Bread loaf,Bread,2,Rs. 180,Online,Sold
+2026-11-15,17:30,Patties,Snacks,1,Rs. 80,Counter,Sold
+2026-11-16,08:27,Dinner rolls,Bread,2,Rs. 120,Phone,Sold
+2026-11-16,08:40,Bread loaf,Bread,2,Rs. 180,Phone,Sold
+2026-11-16,15:25,Patties,Snacks,1,Rs. 80,Phone,Sold
+2026-11-16,17:57,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-11-17,10:11,Doughnut,Snacks,3,Rs. 210,Phone,Sold
+2026-11-17,10:18,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-11-17,15:29,Bread loaf,Bread,3,Rs. 270,Online,Sold
+2026-11-17,17:08,Bread loaf,Bread,2,Rs. 180,Phone,Cancelled
+2026-11-18,12:05,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-18,15:03,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-11-18,15:55,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-11-18,17:03,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-11-19,08:21,Bread loaf,Bread,2,Rs. 180,Phone,Sold
+2026-11-19,10:14,Dinner rolls,Bread,2,Rs. 120,Online,Sold
+2026-11-19,10:37,Dinner rolls,Bread,1,Rs. 60,Phone,Cancelled
+2026-11-19,15:04,Bread loaf,Bread,4,Rs. 360,Counter,Sold
+2026-11-19,17:06,Patties,Snacks,4,Rs. 320,Counter,Cancelled
+2026-11-20,08:30,Dinner rolls,Bread,1,Rs. 60,Online,Cancelled
+2026-11-20,10:19,Dinner rolls,Bread,3,Rs. 180,Phone,Sold
+2026-11-20,15:20,Cupcake,Cakes,1,Rs. 120,Counter,Sold
+2026-11-20,17:28,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-11-20,17:41,Bread loaf,Bread,3,Rs. 270,Online,Cancelled
+2026-11-20,17:52,Dinner rolls,Bread,3,Rs. 180,Counter,Sold
+2026-11-21,08:41,Patties,Snacks,2,Rs. 160,Online,Sold
+2026-11-21,08:57,Patties,Snacks,2,Rs. 160,Phone,Sold
+2026-11-21,10:04,Dinner rolls,Bread,2,Rs. 120,Online,Sold
+2026-11-21,10:08,Dinner rolls,Bread,4,Rs. 240,Phone,Cancelled
+2026-11-21,10:54,Doughnut,Snacks,2,Rs. 140,Phone,Sold
+2026-11-21,17:02,Bread loaf,Bread,2,Rs. 180,Phone,Sold
+2026-11-21,17:27,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-11-21,17:40,Bread loaf,Bread,3,Rs. 270,Phone,Cancelled
+2026-11-22,08:00,Dinner rolls,Bread,4,Rs. 240,Counter,Sold
+2026-11-22,08:18,Cupcake,Cakes,1,Rs. 120,Phone,Sold
+2026-11-22,10:30,Patties,Snacks,2,Rs. 160,Phone,Sold
+2026-11-22,10:54,Patties,Snacks,3,Rs. 240,Phone,Sold
+2026-11-22,12:17,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-11-22,12:48,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-11-22,12:58,Cupcake,Cakes,2,Rs. 240,Counter,Sold
+2026-11-23,08:26,Doughnut,Snacks,3,Rs. 210,Online,Sold
+2026-11-23,10:51,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-23,17:42,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
+2026-11-23,17:44,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-11-24,10:32,Dinner rolls,Bread,2,Rs. 120,Online,Sold
+2026-11-24,12:41,Dinner rolls,Bread,3,Rs. 180,Counter,Sold
+2026-11-24,17:26,Bread loaf,Bread,1,Rs. 90,Counter,Sold
+2026-11-24,17:55,Cupcake,Cakes,3,Rs. 360,Counter,Sold
+2026-11-25,08:10,Bread loaf,Bread,3,Rs. 270,Counter,Sold
+2026-11-25,12:35,Doughnut,Snacks,2,Rs. 140,Counter,Sold
+2026-11-25,15:09,Bread loaf,Bread,4,Rs. 360,Online,Sold
+2026-11-25,15:37,Dinner rolls,Bread,3,Rs. 180,Counter,Sold
+2026-11-26,08:51,Dinner rolls,Bread,3,Rs. 180,Phone,Sold
+2026-11-26,15:23,Patties,Snacks,2,Rs. 160,Counter,Sold
+2026-11-26,15:39,Patties,Snacks,3,Rs. 240,Counter,Sold
+2026-11-26,17:19,Patties,Snacks,1,Rs. 80,Online,Sold
+2026-11-26,17:52,Patties,Snacks,3,Rs. 240,Counter,Sold
+2026-11-27,10:15,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-11-27,10:42,Dinner rolls,Bread,2,Rs. 120,Counter,Sold
+2026-11-27,10:58,Patties,Snacks,4,Rs. 320,Counter,Sold
+2026-11-27,12:35,Birthday cake,Cakes,1,Rs. 1200,Online,Sold
+2026-11-27,15:40,Bread loaf,Bread,2,Rs. 180,Counter,Sold
+2026-11-27,17:58,Doughnut,Snacks,1,Rs. 70,Online,Sold
+2026-11-28,08:41,Dinner rolls,Bread,2,Rs. 120,Online,Sold
+2026-11-28,10:05,Patties,Snacks,2,Rs. 160,Phone,Sold
+2026-11-28,12:04,Bread loaf,Bread,4,Rs. 360,Counter,Sold
+2026-11-28,12:44,Birthday cake,Cakes,1,Rs. 1200,Phone,Sold
+2026-11-28,15:33,Dinner rolls,Bread,2,Rs. 120,Phone,Sold
+2026-11-28,17:40,Dinner rolls,Bread,1,Rs. 60,Online,Sold
+2026-11-28,17:56,Bread loaf,Bread,1,Rs. 90,Phone,Sold
+2026-11-28,17:58,Patties,Snacks,2,Rs. 160,Phone,Sold
+2026-11-29,08:03,Bread loaf,Bread,2,Rs. 180,Online,Sold
+2026-11-29,08:20,Cupcake,Cakes,2,Rs. 240,Phone,Sold
+2026-11-29,10:36,Dinner rolls,Bread,2,Rs. 120,Phone,Sold
+2026-11-29,15:36,Doughnut,Snacks,1,Rs. 70,Counter,Sold
+2026-11-29,17:03,Birthday cake,Cakes,1,Rs. 1200,Online,Sold
+2026-11-29,17:06,Dinner rolls,Bread,1,Rs. 60,Counter,Sold
+2026-11-29,17:27,Birthday cake,Cakes,1,Rs. 1200,Counter,Sold
