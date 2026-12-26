@@ -216,16 +216,16 @@ const Three = () => <ol className="mt-8 grid gap-6 @2xl:grid-cols-3">{STEPS.map(
 
 /** Where a business keeps its own sales: added, checked, and never quietly changed. */
 export function Records() {
-  const { home, setSigning, booked, tell, dismiss } = useShop(), me = home?.user, judge = !!me && judges(me.role), owner = me?.role === "owner";
+  const { home, setSigning, booked, tell, dismiss, setWaiting } = useShop(), me = home?.user, judge = !!me && judges(me.role), owner = me?.role === "owner";
   const [tab, setTab] = useState<Tab>("todo"), [list, setList] = useState<{ tab: Tab; book: Book } | null>(null), [adding, setAdding] = useState(false), [open, setOpen] = useState<Entry | null>(null), [doing, setDoing] = useState<Doing | null>(null), [known, setKnown] = useState<Entry[]>([]), [busy, setBusy] = useState(false), [look, setLook] = useState(0), [bad, setBad] = useState(""), again = () => setLook((n) => n + 1);
   const entryTab = tab !== "history" && tab !== "team", book = list?.tab === tab ? list.book : null, counts = list?.book.counts;
   const id = me?.id, deep = (book?.entries.length ?? 0) > 100;
   useEffect(() => {
     if (!id || !entryTab) return;
     let on = true;
-    call<Book>("GET", `records?state=${tab}`).then((b) => { if (on) { setList({ tab, book: b }); setBad(""); } }, (e) => on && setBad((e as Error).message));
+    call<Book>("GET", `records?state=${tab}`).then((b) => { if (on) { setList({ tab, book: b }); setWaiting(b.counts.todo); setBad(""); } }, (e) => on && setBad((e as Error).message));
     return () => { on = false; };
-  }, [id, tab, entryTab, look]);
+  }, [id, tab, entryTab, look, setWaiting]);
   // Someone else may be adding or approving at the same time.
   useEffect(() => {
     if (!id || deep) return;

@@ -6,6 +6,7 @@ An AI intelligence layer for small and medium businesses. It takes a sales file,
 
 ## What it does
 
+- **Today:** start with what matters now: the last day of sales, what is safe to spend, the next bill, and what is waiting for you.
 - **Insights:** open any sales file from Excel or saved as CSV, with one row for each sale. See sales day by day, the next seven days, what stands out, what is moving, and the same number from every side, in eleven kinds of chart. Press a bar or drag across days, and every chart follows.
 - **Dimensions:** every sale is a dot, and the same dots move between a 3D space, a flow, a spiral of weeks, clusters and a skyline.
 - **Chat:** ask by typing or speaking, and name a chart if you want one ("as a donut", "race the dishes"). Every answer shows how it was worked out. Use the orb on any page, or open **Ask** for the chat on one side, its charts on the other, and your older chats.

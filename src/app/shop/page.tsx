@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Insights } from "@/office/Insights";
+import { Today } from "@/office/Today";
 
-export const metadata: Metadata = { title: "Insights" };
+export const metadata: Metadata = { title: "Today" };
 
 export default function Page() {
-  return <Insights />;
+  return <Today />;
 }

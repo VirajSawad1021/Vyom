@@ -28,6 +28,7 @@ type Shop = {
   /** Older conversations kept in this browser, and the one that is open. */ talks: Talk[]; talk: string; openTalk: (c: Talk) => Promise<void>; dropTalk: (c: Talk) => void; nameTalk: (c: Talk, title: string) => void;
   pins: Pinned[]; /** Pins a chart, or takes the pin off. */ pin: (p: Pinned) => void;
   /** Who is signed in, with their files and key. Null means nobody. */
+  /** The day it is, where the shop is. */ today: string; /** Sales that need a yes from whoever is signed in. */ waiting: number; setWaiting: (n: number) => void;
   home: Home | null; enter: (path: "account" | "session", a: Record<string, string>) => Promise<string | void>; /** Keeps what is open for after a visit to Google. */ park: () => void; nameShop: (name: string) => Promise<void>; signOut: () => Promise<void>; leave: (password: string) => Promise<void>; setKey: (ending: string | null) => void;
   space: Space; data: Table | null; busy: boolean; openSample: (id: ShopId) => void; openFile: (id: string) => Promise<Table | null>; openOwn: () => void;
   /** Approved sales changed: what the charts can read is now this, or nothing. */ booked: (f: FileInfo | null) => void;
@@ -78,7 +79,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
   const router = useRouter(), path = usePathname(), named = useSearchParams().get("shop"), wanted = SHOPS.find((s) => s.id === named)?.id;
   const [home, setHome] = useState(start), [space, setSpace] = useState<Space>(() => (wanted || !start ? { sample: wanted ?? "cafe" } : { file: start.files[0]?.id ?? null }));
   const [data, setData] = useState<Table | null>(() => (space.sample ? shopTable(space.sample) : null)), [view, setView] = useState<View | null>(() => (data ? first(data) : null));
-  const [calling, setCalling] = useState(false);
+  const [calling, setCalling] = useState(false), [waiting, setWaiting] = useState(0);
   const [busy, setBusy] = useState(!space.sample && !!space.file), [log, setLog] = useState<Asked[]>([]), [pins, setPins] = useState<Pinned[]>([]), [talk, setTalk] = useState(""), [chat, setChat] = useState(false), [span, setSpan] = useState<Span | null>(null), [signing, setSigning] = useState<Shop["signing"]>(""), [says, setSays] = useState<Say | null>(null);
   const [sample, setSample] = useState(sampleStore), [own, setOwn] = useState<Store | null>(start?.plan ?? null), [scenario, setScenario] = useState(PLAIN), [saved, setSaved] = useState<Shop["saved"]>("");
   const draft = useRef<{ name: string; csv: string } | null>(null), turn = useRef(0), load = useRef(0), kept = useRef(own), here = useRef(path), jump = useRef(false);
@@ -110,7 +111,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
   const side = useSyncExternalStore(hear, () => likes() === "yes" && matchMedia(WIDE).matches, () => false);
   const setSide = (on: boolean) => { beside = on ? "yes" : ""; try { localStorage.setItem(SIDE, beside); } catch {} heard.forEach((f) => f()); };
   const clear = () => { turn.current++; setLog([]); setPins([]); setTalk(""); };
-  const look = (v: View) => { jump.current = true; const { span: days, ...rest } = v; setSpan(days ?? null); setView(rest); setChat(false); if (here.current !== "/shop") router.push("/shop"); };
+  const look = (v: View) => { jump.current = true; const { span: days, ...rest } = v; setSpan(days ?? null); setView(rest); setChat(false); if (here.current !== "/shop/insights") router.push("/shop/insights"); };
   const pin = (p: Pinned) => { const had = pins; if (!had.some((x) => x.id === p.id)) return setPins([p, ...had]); setPins(had.filter((x) => x.id !== p.id)); tell("The chart is unpinned.", { undo: () => { setPins(had); dismiss(); } }); };
   const landed = () => { const was = jump.current; jump.current = false; return was; };
   const show = (s: Space, t: Table | null) => { load.current++; clear(); setScenario(PLAIN); setSpan(null); setSpace(s); setData(t); setView(t && first(t)); setBusy(false); };
@@ -157,7 +158,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
     try {
       const t = readTable(d.csv, d.name);
       if (home) { const got = await keep(d); show({ file: got.id }, { ...t, name: got.name }); tell(`${got.name} is saved in your account.`); } else { draft.current = d; show({ file: null }, t); }
-      if (here.current !== "/shop" && here.current !== "/shop/dimensions") router.push("/shop");
+      if (!["/shop", "/shop/insights", "/shop/dimensions"].includes(here.current)) router.push("/shop");
     } catch (e) { oops(e); }
   };
   const enter: Shop["enter"] = async (where, a) => {
@@ -187,7 +188,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
   });
   useEffect(() => { void back.current(); }, []);
   const nameShop = async (shop: string) => { await call("PATCH", "account", { shop }); setHome((h) => h && { ...h, user: { ...h.user, shop: shop.trim() } }); setOwn((o) => o && { ...o, shop: shop.trim() }); };
-  const out = () => { dismiss(); keepTalks(talksNow().filter((c) => c.sample)); kept.current = null; draft.current = null; setHome(null); setOwn(null); setSaved(""); openSample("cafe"); router.push("/shop"); };
+  const out = () => { dismiss(); keepTalks(talksNow().filter((c) => c.sample)); kept.current = null; draft.current = null; setHome(null); setOwn(null); setWaiting(0); setSaved(""); openSample("cafe"); router.push("/shop"); };
   const signOut = async () => { try { if (own && own !== kept.current) await call("PUT", "plan", own); await call("DELETE", "session"); out(); } catch (e) { oops(e); } };
   const leave = async (password: string) => { await call("DELETE", "account", { password }); out(); tell("Your account and everything in it are deleted."); };
   const booked = (f: FileInfo | null) => {
@@ -265,7 +266,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
 
   return (
     <Context value={{
-      home, enter, park, nameShop, signOut, leave, setKey: (key) => setHome((h) => h && { ...h, key }), space, data, busy, openSample, openFile, openOwn, booked, addFile, rename, remove, view, setView, span, setSpan, look, landed, log, ask, clear, talks, talk, openTalk, dropTalk, nameTalk, pins, pin, chat, setChat, calling, setCalling, side, setSide, signing, setSigning,
+      today, waiting, setWaiting, home, enter, park, nameShop, signOut, leave, setKey: (key) => setHome((h) => h && { ...h, key }), space, data, busy, openSample, openFile, openOwn, booked, addFile, rename, remove, view, setView, span, setSpan, look, landed, log, ask, clear, talks, talk, openTalk, dropTalk, nameTalk, pins, pin, chat, setChat, calling, setCalling, side, setSide, signing, setSigning,
       plan, saved, store, scenario, now, pieces, guess: now.room > now.firm, edit: (f) => { dismiss(); setStore(f); }, act, imagine, receive, order, arrive, restart, says, tell, dismiss,
     }}>{children}</Context>
   );

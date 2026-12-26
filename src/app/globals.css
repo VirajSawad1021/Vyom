@@ -133,6 +133,7 @@
 @keyframes orb-hint { 0% { opacity: 0; } 8%, 88% { opacity: 1; } }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
 @keyframes sheet { from { transform: translateX(32px); opacity: 0; } }
+@keyframes sheet-left { from { transform: translateX(-32px); opacity: 0; } }
 @keyframes bar-up { from { transform: scaleY(0); } }
 @keyframes bar-out { from { transform: scaleX(0); } }
 @keyframes flash { from { background-color: #bcd1ff; } }
@@ -145,6 +146,7 @@
 .agent-spot { outline: 2px solid var(--color-lit); outline-offset: 6px; border-radius: 6px; }
 .drift { animation: drift 60s linear infinite; }
 dialog.sheet[open] { animation: sheet 0.28s var(--ease-settle); }
+dialog.sheet-left[open] { animation: sheet-left 0.24s var(--ease-settle); }
 dialog.call { background: radial-gradient(120% 90% at 50% 0%, #2f6bff 0%, #1746c9 42%, #0b1738 100%); }
 dialog::backdrop { background: rgb(11 23 56 / 0.42); }
 
