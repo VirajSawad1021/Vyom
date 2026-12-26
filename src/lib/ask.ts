@@ -1,7 +1,8 @@
 import { cross, findings, groupsOf, measures, show, split, worth, type Kind, type Measure, type Part, type Table, type View } from "./data.ts";
 import { changes, fits, KINDS, stretch } from "./charts.ts";
 import { ahead as coming } from "./ahead.ts";
-import { daily, dayOf, length, range, slice } from "./board.ts";
+import { daily, dayOf, length, range, slice, type Span } from "./board.ts";
+import { when as named } from "./when.ts";
 import { date, weekday } from "./format.ts";
 import type { Answer, Step } from "./agent.ts";
 
@@ -14,7 +15,7 @@ const long = (t: Table) => { const s = range(t); return !!s && length(s) >= 28; 
 export function questions(t: Table): string[] {
   const g = groupsOf(t).filter((c) => c.kind === "group" && !c.made), bad = measures(t).find((m) => m.how === "share"), sum = measures(t).find((m) => m.how === "sum"), has = (n: string) => t.columns.some((c) => c.name === n);
   const d = g.filter((c) => c.name !== bad?.column), pair = d.slice(1).find((c) => !t.rows.every((r, _, l) => l.find((x) => x[d[0].name] === r[d[0].name])![c.name] === r[c.name]));
-  return ["What stands out?", ...(d[0] ? [`Which ${low(d[0].name)} brings the most ${sum ? low(sum.name) : t.what}?`] : []), ...(bad ? [`When is ${low(bad.values![0])} most common?`] : []), ...(has(DAY) ? ["Which day is the busiest?"] : []), ...(pair ? [`Compare ${low(d[0].name)} and ${low(pair.name)}`] : []), ...(long(t) ? ["What will next week look like?", "What changed lately?", ...(d[0] ? [`Show ${sum ? low(sum.name) : t.what} by ${low(d[0].name)} as a race`] : [])] : [])];
+  return ["What stands out?", ...(d[0] ? [`Which ${low(d[0].name)} brings the most ${sum ? low(sum.name) : t.what}?`] : []), ...(bad ? [`When is ${low(/^(yes|y|true)$/i.test(bad.values![0]) ? bad.name : bad.values![0])} most common?`] : []), ...(has(DAY) ? ["Which day is the busiest?"] : []), ...(pair ? [`Compare ${low(d[0].name)} and ${low(pair.name)}`] : []), ...(long(t) ? ["What will next week look like?", "What changed lately?", ...(d[0] ? [`Show ${sum ? low(sum.name) : t.what} by ${low(d[0].name)} as a race`] : [])] : [])];
 }
 const nice = (n: string) => (/^\d{4}-\d{2}-\d{2}$/.test(n) ? date(n) : n);
 /** One plain line about a view. */
@@ -34,17 +35,46 @@ export function tell(t: Table, v: View, least = false): string {
 /** Words that ask for a chart. */
 const DRAW: [RegExp, Kind][] = [[/\b(pie|donut|doughnut|ring)\b/i, "ring"], [/\b(tree ?map|tiles?)\b/i, "tiles"], [/\b(petals?|rose|radar|polar)\b/i, "petals"], [/\b(river|stream|area chart|area graph)\b/i, "river"], [/\b(bubbles?|scatter)\b/i, "bubbles"], [/\b(waterfall|changed|changes)\b/i, "change"], [/\brac(e|ing)\b/i, "race"], [/\bcalendar\b/i, "calendar"], [/\b(heat ?map|grid)\b/i, "grid"], [/\b(line chart|line graph|day by day)\b/i, "days"], [/\bbars?( chart| graph)?\b/i, "bars"]];
 
-/** Turns a question about any table into a split of its columns. Written rules, not a language model. Null means it did not understand. */
-export function askData(t: Table, q: string): Answer | null {
-  const drawn = DRAW.find(([x]) => x.test(q)), ask = drawn ? q.replace(drawn[0], " ").replace(/\b(chart|graph|plot)\b/gi, " ") : q;
-  const w = words(ask), s = w.map(stem), has = (...x: string[]) => x.some((y) => w.includes(y) || s.includes(y)), all = measures(t), groups = groupsOf(t), next = (x: string) => questions(t).filter((y) => y !== x).slice(0, 3);
-  const steps: Step[] = [{ doing: "Read the columns", tool: "describe_data", found: `${t.rows.length.toLocaleString("en-IN")} ${t.what}, with ${groups.length} ways to split them.` }];
-  const only: Record<string, string> = {}, bad = all.find((m) => m.how === "share");
-  // Names that appear in the data itself: a dish, a customer, a day.
-  for (const c of groups.filter((c) => c.kind === "group")) for (const v of new Set(t.rows.map((r) => String(r[c.name])))) {
+const days = (s: Span) => { const y = (d: string) => `${date(d)} ${d.slice(0, 4)}`; return s.from === s.to ? y(s.from) : s.from.slice(0, 7) === s.to.slice(0, 7) ? `${Number(s.from.slice(8))} to ${y(s.to)}` : `${s.from.slice(0, 4) === s.to.slice(0, 4) ? date(s.from) : y(s.from)} to ${y(s.to)}`; };
+/** How an added-up answer ends: ", 1 Nov to 30 Nov." */
+const TOTAL = /, \d+ \w+ to \d+ \w+\.$/;
+const PLAIN = new Set("how much many what was is were are did do does i we my our the a in on at for of from to and about show me sale sold sell selling total money make made earn earned revenue income business shop order compare vs versus with between".split(" "));
+
+/** Turns a question about any table into an answer, for the days it names. Null means it did not understand. */
+export function askData(t: Table, q: string, today = new Date().toLocaleDateString("en-CA")): Answer | null {
+  const whole = range(t), ahead = /\b(next|tomorrow|forecast|predict\w*|upcoming|expect|chang(e|es|ed))\b/i.test(q), w = whole && !ahead ? named(q, whole, today) : null;
+  if (!w || !whole) return answerFor(t, q);
+  const rest = words(w.rest), simple = rest.every((x) => PLAIN.has(x) || PLAIN.has(stem(x))), next = questions(t).slice(0, 3), read: Step = { doing: "Read the columns", tool: "describe_data", found: `${t.rows.length.toLocaleString("en-IN")} ${t.what}, ${days(whole)}.` };
+  const cuts = w.spans.map((s) => slice(t, s)), empty = w.spans.find((_, i) => !cuts[i].rows.length);
+  if (empty) return { steps: [read], say: `There are no ${t.what} for ${days(empty)}. ${t.name} covers ${days(whole)}.`, next };
+  if (w.spans.length > 1) {
+    const all = measures(t), base = answerFor(t, w.rest), m = (!simple && all.find((x) => x.key === base?.view?.measure)) || (rest.includes("many") ? all.find((x) => x.how === "count")! : all[0]), only = valuesIn(t, w.rest);
+    if (!simple && !base) return null;
+    const got = w.spans.map((s) => worth(slice(t, s, only).rows, m)), who = Object.values(only).join(", "), [a, b] = got, two = got.length === 2 && a > 0 && m.how !== "share" ? ` That is ${b >= a ? "up" : "down"} ${Math.round(Math.abs(b / a - 1) * 100)}% from the first to the second.` : "";
+    return { steps: [read, { doing: "Work out each stretch of days", tool: null, found: `${got.length} compared.` }], say: `${who ? `${who}, ` : ""}${m.name[0][who ? "toLowerCase" : "toUpperCase"]()}${m.name.slice(1)}: ${w.spans.map((s, i) => `${show(t, m, got[i])} for ${days(s)}`).join("; ")}.${two}`, view: { measure: m.key, by: dayOf(t)!, ...(who ? { only } : {}), span: { from: w.spans.map((s) => s.from).sort()[0], to: w.spans.map((s) => s.to).sort().at(-1)! } }, next };
+  }
+  const cut = cuts[0], got = (simple && !rest.includes("many") ? answerFor(cut, "how much did I make") : null) ?? answerFor(cut, w.rest) ?? (simple ? answerFor(cut, "how many") : null);
+  if (!got) return null;
+  got.steps.splice(1, 0, { doing: `Keep only ${days(w.spans[0])}`, tool: null, found: `${cut.rows.length.toLocaleString("en-IN")} ${t.what} left.` });
+  return { ...got, say: TOTAL.test(got.say) ? got.say.replace(TOTAL, `, ${days(w.spans[0])}.`) : `${got.say} Counting ${days(w.spans[0])} only.`, ...(got.view ? { view: { ...got.view, span: w.spans[0] } } : {}) };
+}
+
+/** Names from the data itself that a question holds: a dish, a customer, a day. */
+function valuesIn(t: Table, q: string): Record<string, string> {
+  const only: Record<string, string> = {}, bad = measures(t).find((m) => m.how === "share"), s = words(q).map(stem);
+  for (const c of groupsOf(t).filter((c) => c.kind === "group")) for (const v of new Set(t.rows.map((r) => String(r[c.name])))) {
     const vw = words(v).map(stem);
     if (vw.length && vw.join("").length > 2 && vw.every((x) => s.includes(x)) && !(bad?.column === c.name && bad.values!.includes(v))) only[c.name] = v;
   }
+  return only;
+}
+
+/** The answer for a whole table, whatever its days. Written rules, not a language model. */
+function answerFor(t: Table, q: string): Answer | null {
+  const drawn = DRAW.find(([x]) => x.test(q)), ask = drawn ? q.replace(drawn[0], " ").replace(/\b(chart|graph|plot)\b/gi, " ") : q;
+  const w = words(ask), s = w.map(stem), has = (...x: string[]) => x.some((y) => w.includes(y) || s.includes(y)), all = measures(t), groups = groupsOf(t), next = (x: string) => questions(t).filter((y) => y !== x).slice(0, 3);
+  const steps: Step[] = [{ doing: "Read the columns", tool: "describe_data", found: `${t.rows.length.toLocaleString("en-IN")} ${t.what}, with ${groups.length} ways to split them.` }];
+  const only = valuesIn(t, ask), bad = all.find((m) => m.how === "share");
   const used = new Set(Object.values(only).flatMap((v) => words(v).map(stem))), free = s.filter((x) => !used.has(x));
   let by = groups.filter((c) => c.kind === "group" && !(c.name in only) && words(c.name).map(stem).filter((x) => x.length > 2 && !["the", "of", "by"].includes(x)).some((x) => (x === "day" || x === "week" || x === "time" ? false : free.includes(x)))).map((c) => c.name);
   const maybe = (n: string) => { if (groups.some((c) => c.name === n) && !(n in only) && !by.includes(n)) by.push(n); };
@@ -61,13 +91,21 @@ export function askData(t: Table, q: string): Answer | null {
   const least = quiet || has("least", "lowest", "worst", "fewest", "quietest", "smallest");
   const told = (...k: RegExp[]) => all.find((m) => k.some((x) => x.test(m.name)));
   let m: Measure | undefined;
-  if (bad && (has("cancel", "cancelled", "cancellation", "return", "returned", "lose", "losing", "lost", "miss", "missed", "refund", "waste", "back") || /no.?shows?\b/i.test(q) || bad.values!.some((v) => words(v).some((x) => x.length > 3 && s.includes(stem(x)))))) m = bad;
+  if (bad && (has("cancel", "canceled", "cancelled", "cancellation", "return", "returned", "lose", "losing", "lost", "miss", "missed", "refund", "waste", "back") || /no.?shows?\b/i.test(q) || bad.values!.some((v) => words(v).some((x) => x.length > 3 && s.includes(stem(x)))))) m = bad;
   else if (has("average", "typical", "each")) m = all.find((x) => x.how === "average" && words(x.column!).some((y) => s.includes(stem(y)))) ?? all.find((x) => x.how === "average");
   else if (quiet || has("many", "number", "busiest", "quietest", "popular", "often", "count", "busy")) m = all.find((x) => x.how === "count");
   else if (has("profit", "earn", "earning", "margin", "profitable")) m = told(/^profit|^earn|^margin/i);
   else if (has("slow", "slowest", "wait", "waiting", "long")) m = told(/minute|hour|time/i);
+  // Split by its own column, everything marked is 100%.
+  if (m?.how === "share") by = by.filter((n) => n !== m!.column);
   m ??= all.find((x) => x.column && x.how !== "share" && words(x.column).some((y) => y.length > 3 && s.includes(stem(y))));
   const wide = has("stand", "insight", "problem", "wrong", "interesting", "notice", "improve", "pattern", "surprising", "anything", "finding") || /\bhow('s| is| are|s) (my |the |our )?(business|shop|store|cafe|things|it|we)( doing| going)?\W*$|\bhow (am i|are we) doing\b/i.test(q);
+  // "How many were cancelled?" wants the number first, then where they come from.
+  if (m === bad && m && !by.length && has("many", "much", "number")) {
+    const mine = slice(t, null, only).rows, hit = mine.filter((r) => m!.values!.includes(String(r[m!.column!]))), sum = has("much") ? all.find((x) => x.how === "sum") : undefined, who = Object.values(only).join(", "), f = who ? undefined : findings(t).find((x) => x.measure.key === m!.key);
+    steps.push({ doing: `Count what is marked ${low(m.name)}`, tool: null, found: `${hit.length.toLocaleString("en-IN")} of ${mine.length.toLocaleString("en-IN")}.` });
+    return { steps, say: `${who ? `${who}: ` : ""}${hit.length.toLocaleString("en-IN")} of ${mine.length.toLocaleString("en-IN")} ${t.what} are marked ${low(m.name)}, ${Math.round((hit.length / (mine.length || 1)) * 100)}%.${sum ? ` Together they come to ${show(t, sum, worth(hit, sum))} in ${low(sum.name)}.` : ""}${f ? ` ${f.said}` : ""}`, ...(f ? { view: f.view } : {}), next: next(q) };
+  }
   if (wide || (m === bad && !!m && !by.length && !Object.keys(only).length)) {
     const f = findings(t).filter((x) => wide || x.measure.key === m!.key);
     if (f.length) {

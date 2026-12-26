@@ -186,9 +186,9 @@ const DRAW: Partial<Record<Kind, (p: Props) => React.ReactNode>> = { ring: Ring,
 /** Draws a view with the chart it asks for, or with the best one for its numbers. */
 const NONE: Record<string, string> = {};
 export function Graph({ table: whole, view, pick, pickDay, mark, small, max, big }: Props & { max?: number; big?: boolean }) {
-  const { table, can } = useMemo(() => { const table = slice(whole, null, view.only ?? NONE); return { table, can: fits(table, view) }; }, [whole, view]), kind = view.as && can.includes(view.as) ? view.as : can[0], Draw = DRAW[kind];
+  const { table, can } = useMemo(() => { const table = slice(whole, view.span ?? null, view.only ?? NONE); return { table, can: fits(table, view) }; }, [whole, view]), kind = view.as && can.includes(view.as) ? view.as : can[0], Draw = DRAW[kind];
   if (Draw) return <Draw table={table} view={view} pick={pick} pickDay={pickDay} mark={mark} small={small} big={big} />;
-  if (kind === "days") return <Daily table={whole} measure={view.measure} only={view.only} small={small} />;
+  if (kind === "days") return <Daily table={whole} measure={view.measure} only={view.only} span={view.span} small={small} />;
   return <SplitChart table={table} view={view} pick={pick} max={max ?? (small ? 5 : 8)} big={big} mark={mark} />;
 }
 
@@ -199,7 +199,7 @@ const SIGN: Record<Kind, React.ReactNode> = {
 };
 /** Small buttons to see the same numbers drawn another way. */
 export function Ways({ table, view, set, className }: { table: Table; view: View; set: (k: Kind) => void; className?: string }) {
-  const can = useMemo(() => fits(slice(table, null, view.only ?? {}), view), [table, view]), on = view.as && can.includes(view.as) ? view.as : can[0];
+  const can = useMemo(() => fits(slice(table, view.span ?? null, view.only ?? {}), view), [table, view]), on = view.as && can.includes(view.as) ? view.as : can[0];
   if (can.length < 2) return null;
   return <div role="group" aria-label="Draw it as" className={cx("scrollless flex max-w-full gap-0.5 overflow-x-auto rounded-full p-0.5", className)}>{can.map((k) => { const name = KINDS.find((x) => x.id === k)!.name; return <button key={k} type="button" title={name} aria-label={name} aria-pressed={k === on} onClick={() => set(k)} className={cx("flex h-9 shrink-0 items-center gap-1.5 rounded-full text-[14px] font-semibold transition-colors", k === on ? "bg-ink pl-2.5 pr-3 text-white" : "w-8 justify-center text-dim sm:w-9 hover:bg-wash hover:text-ink")}><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{SIGN[k]}</svg>{k === on && name}</button>; })}</div>;
 }

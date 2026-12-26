@@ -110,7 +110,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
   const side = useSyncExternalStore(hear, () => likes() === "yes" && matchMedia(WIDE).matches, () => false);
   const setSide = (on: boolean) => { beside = on ? "yes" : ""; try { localStorage.setItem(SIDE, beside); } catch {} heard.forEach((f) => f()); };
   const clear = () => { turn.current++; setLog([]); setPins([]); setTalk(""); };
-  const look = (v: View) => { jump.current = true; setSpan(null); setView({ ...v }); setChat(false); if (here.current !== "/shop") router.push("/shop"); };
+  const look = (v: View) => { jump.current = true; const { span: days, ...rest } = v; setSpan(days ?? null); setView(rest); setChat(false); if (here.current !== "/shop") router.push("/shop"); };
   const pin = (p: Pinned) => { const had = pins; if (!had.some((x) => x.id === p.id)) return setPins([p, ...had]); setPins(had.filter((x) => x.id !== p.id)); tell("The chart is unpinned.", { undo: () => { setPins(had); dismiss(); } }); };
   const landed = () => { const was = jump.current; jump.current = false; return was; };
   const show = (s: Space, t: Table | null) => { load.current++; clear(); setScenario(PLAIN); setSpan(null); setSpace(s); setData(t); setView(t && first(t)); setBusy(false); };

@@ -9,7 +9,7 @@ export type Row = Record<string, string | number | null>;
 export type Table = { name: string; /** What one row is, in the plural. */ what: string; columns: Column[]; rows: Row[]; /** Columns that only name a row, such as a bill number. */ left: string[]; currency: string; sample?: boolean; /** Set on a part of a table: what the whole of it can measure. */ known?: Measure[] };
 export type Measure = { key: string; name: string; how: "count" | "sum" | "average" | "share"; column?: string; values?: string[]; money?: boolean };
 export type Kind = "bars" | "ring" | "tiles" | "petals" | "river" | "bubbles" | "change" | "race" | "days" | "calendar" | "grid";
-export type View = { measure: string; by: string; and?: string; only?: Record<string, string>; /** The chart to draw it with. Without one, the best that fits. */ as?: Kind };
+export type View = { measure: string; by: string; and?: string; only?: Record<string, string>; /** Only these days. */ span?: { from: string; to: string }; /** The chart to draw it with. Without one, the best that fits. */ as?: Kind };
 export type Part = { name: string; value: number; n: number };
 export type Finding = { said: string; view: View; /** The place it is about, against the rest. */ here: Part; rest: Part; measure: Measure; kind: "lost" | "biggest" | "worth" | "thin" | "trend" };
 
@@ -112,6 +112,9 @@ export function measures(t: Table): Measure[] {
     const n = new Map<string, number>();
     for (const r of t.rows) n.set(String(r[c.name]), (n.get(String(r[c.name])) ?? 0) + 1);
     const all = [...n.keys()].sort((a, b) => n.get(b)! - n.get(a)!), bad = all.filter((v) => BAD.test(v));
+    // A column that is itself the question: "Cancelled", answered yes or no.
+    const yes = BAD.test(c.name) && all.length <= 3 ? all.filter((v) => /^(yes|y|true)$/i.test(v)) : [];
+    if (yes.length && all.length > 1) { list.push({ key: `share:${c.name}`, name: c.name, how: "share", column: c.name, values: yes }); continue; }
     if (bad.length && bad.length < all.length && all.length <= 12) list.push({ key: `share:${c.name}`, name: bad.map((b, i) => (i ? b.toLowerCase() : b)).join(" or "), how: "share", column: c.name, values: bad });
   }
   return list;
@@ -175,6 +178,8 @@ export function findings(t: Table, max = 6): Finding[] {
     const test = (l: Row[], base = total, of = N) => { const a = hit(l), n = l.length, b = base - a, k = of - n, p = base / of; return { rate: a / n, rest: k ? b / k : 0, z: k > 0 && p > 0 && p < 1 ? (a / n - b / k) / Math.sqrt(p * (1 - p) * (1 / n + 1 / k)) : 0 }; };
     const put = (name: string, l: Row[], view: View) => { const r = test(l); found.push({ kind: "lost", measure: m, view, here: part(name, l, m), rest: { name: "Everything else", value: r.rest, n: N - l.length }, cell: new Set(l), score: Math.min(r.z, 12) / 3 + (r.rate - r.rest) * 6, said: `${name}: ${pct(r.rate)} of ${t.what} are marked ${lower(m.name)}. For everything else it is ${pct(r.rest)}.` }); };
     const use = dims.filter((d) => d.name !== m.column), pairs: { a: string; b: string; l: Row[] }[] = [];
+    // A pair is news only when it is a clearer sign than any one group. Otherwise it is a slice of that group, picked by chance.
+    const single = Math.max(0, ...use.flatMap((d) => [...groups.get(d.name)!.values()].filter((l) => l.length >= few && l.length <= N * 0.8).map((l) => test(l).z)));
     use.forEach((d, i) => use.slice(i + 1).forEach((e) => {
       for (const [a, la] of groups.get(d.name)!) {
         if (la.length < few) continue;
@@ -182,7 +187,7 @@ export function findings(t: Table, max = 6): Finding[] {
         for (const [b, l] of inner) {
           if (l.length < few) continue;
           const r = test(l), other = test(groups.get(e.name)!.get(b)!).rate;
-          if (r.z >= 3 && r.rate - r.rest > 0.08 && r.rate >= 1.1 * Math.max(alone, other)) pairs.push({ a: `${d.name}\u0000${a}`, b: `${e.name}\u0000${b}`, l });
+          if (r.z >= 3 && r.rate - r.rest > 0.08 && r.rate >= 1.1 * Math.max(alone, other) && r.z > single) pairs.push({ a: `${d.name}\u0000${a}`, b: `${e.name}\u0000${b}`, l });
         }
       }
     }));
