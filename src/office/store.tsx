@@ -16,9 +16,11 @@ import { SHOPS, shopTable, type ShopId } from "@/lib/shops";
 import { blankStore } from "@/lib/tools";
 import type { FileInfo, Home } from "@/lib/home";
 import { RECORDS } from "@/lib/records";
+import { readStatement, type Statement } from "@/lib/statement";
 import { hush, speak } from "./voice";
 
 const PLAIN: Scenario = { payoutOn: null, cancelled: {} };
+export type Paper = { name: string; csv: string; read: Statement };
 type Say = { id: number; text: string; undo?: () => void; bad?: boolean };
 /** What is open: a made-up shop, or one of the owner's own files. An id of null is a file that is not saved. */
 export type Space = { sample: ShopId } | { sample?: undefined; file: string | null };
@@ -32,7 +34,7 @@ type Shop = {
   home: Home | null; enter: (path: "account" | "session", a: Record<string, string>) => Promise<string | void>; /** Keeps what is open for after a visit to Google. */ park: () => void; nameShop: (name: string) => Promise<void>; signOut: () => Promise<void>; leave: (password: string) => Promise<void>; setKey: (ending: string | null) => void;
   space: Space; data: Table | null; busy: boolean; openSample: (id: ShopId) => void; openFile: (id: string) => Promise<Table | null>; openOwn: () => void;
   /** Approved sales changed: what the charts can read is now this, or nothing. */ booked: (f: FileInfo | null) => void;
-  addFile: (f?: File) => Promise<void>; rename: (f: FileInfo, name: string) => Promise<void>; remove: (f: FileInfo) => Promise<void>;
+  addFile: (f?: File) => Promise<void>; /** A payment statement that was just opened, waiting for the owner to say it was read right. */ paper: Paper | null; settle: (how: "payments" | "whole" | "drop") => Promise<void>; rename: (f: FileInfo, name: string) => Promise<void>; remove: (f: FileInfo) => Promise<void>;
   /** What the dashboard shows, and which days of it. */
   view: View | null; setView: (v: View) => void; span: Span | null; setSpan: (s: Span | null) => void;
   /** Puts an answer or a finding on the dashboard and brings it into sight. `landed` is true once after that. */
@@ -79,7 +81,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
   const router = useRouter(), path = usePathname(), named = useSearchParams().get("shop"), wanted = SHOPS.find((s) => s.id === named)?.id;
   const [home, setHome] = useState(start), [space, setSpace] = useState<Space>(() => (wanted || !start ? { sample: wanted ?? "cafe" } : { file: start.files[0]?.id ?? null }));
   const [data, setData] = useState<Table | null>(() => (space.sample ? shopTable(space.sample) : null)), [view, setView] = useState<View | null>(() => (data ? first(data) : null));
-  const [calling, setCalling] = useState(false), [waiting, setWaiting] = useState(0);
+  const [calling, setCalling] = useState(false), [paper, setPaper] = useState<Paper | null>(null), [waiting, setWaiting] = useState(0);
   const [busy, setBusy] = useState(!space.sample && !!space.file), [log, setLog] = useState<Asked[]>([]), [pins, setPins] = useState<Pinned[]>([]), [talk, setTalk] = useState(""), [chat, setChat] = useState(false), [span, setSpan] = useState<Span | null>(null), [signing, setSigning] = useState<Shop["signing"]>(""), [says, setSays] = useState<Say | null>(null);
   const [sample, setSample] = useState(sampleStore), [own, setOwn] = useState<Store | null>(start?.plan ?? null), [scenario, setScenario] = useState(PLAIN), [saved, setSaved] = useState<Shop["saved"]>("");
   const draft = useRef<{ name: string; csv: string } | null>(null), turn = useRef(0), load = useRef(0), kept = useRef(own), here = useRef(path), jump = useRef(false);
@@ -151,7 +153,9 @@ export function Provider({ start, today, children }: { start: Home | null; today
     try {
       if (home && home.user.role !== "owner") throw new Error("Only the owner can add files. You can add sales under Records.");
       if (f.size > 10_000_000) throw new Error("This file is over 10 MB. Export a shorter period and try again.");
-      await addText({ name: f.name.replace(/\.[^.]+$/, ""), csv: /\.xls[xm]?$/i.test(f.name) ? await readExcel(await f.arrayBuffer()) : await f.text() });
+      if (/\.pdf$/i.test(f.name)) throw new Error("Vyom can't read a PDF. Download it as Excel or CSV instead, and open that.");
+      const d = { name: f.name.replace(/\.[^.]+$/, ""), csv: /\.xls[xm]?$/i.test(f.name) ? await readExcel(await f.arrayBuffer()) : await f.text() }, read = readStatement(d.csv, d.name);
+      if (read) setPaper({ ...d, read }); else await addText(d);
     } catch (e) { oops(e); }
   };
   const addText = async (d: { name: string; csv: string }) => {
@@ -161,6 +165,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
       if (!["/shop", "/shop/insights", "/shop/dimensions"].includes(here.current)) router.push("/shop");
     } catch (e) { oops(e); }
   };
+  const settle: Shop["settle"] = async (how) => { const p = paper; setPaper(null); if (p && how !== "drop") await addText({ name: p.name, csv: how === "payments" ? p.read.csv : p.csv }); };
   const enter: Shop["enter"] = async (where, a) => {
     const got = await call<Home | { confirm: string }>("POST", where, a), d = draft.current;
     if ("confirm" in got) return got.confirm;
@@ -266,7 +271,7 @@ export function Provider({ start, today, children }: { start: Home | null; today
 
   return (
     <Context value={{
-      today, waiting, setWaiting, home, enter, park, nameShop, signOut, leave, setKey: (key) => setHome((h) => h && { ...h, key }), space, data, busy, openSample, openFile, openOwn, booked, addFile, rename, remove, view, setView, span, setSpan, look, landed, log, ask, clear, talks, talk, openTalk, dropTalk, nameTalk, pins, pin, chat, setChat, calling, setCalling, side, setSide, signing, setSigning,
+      today, waiting, setWaiting, home, enter, park, nameShop, signOut, leave, setKey: (key) => setHome((h) => h && { ...h, key }), space, data, busy, openSample, openFile, openOwn, booked, addFile, paper, settle, rename, remove, view, setView, span, setSpan, look, landed, log, ask, clear, talks, talk, openTalk, dropTalk, nameTalk, pins, pin, chat, setChat, calling, setCalling, side, setSide, signing, setSigning,
       plan, saved, store, scenario, now, pieces, guess: now.room > now.firm, edit: (f) => { dismiss(); setStore(f); }, act, imagine, receive, order, arrive, restart, says, tell, dismiss,
     }}>{children}</Context>
   );

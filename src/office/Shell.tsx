@@ -10,6 +10,7 @@ import { UNNAMED } from "@/lib/home";
 import { judges, RECORDS, type Book, type Role } from "@/lib/records";
 import { Chat } from "./Answer";
 import { Call } from "./Call";
+import { Payments } from "./Payments";
 import { Records } from "./Records";
 import { SignIn } from "./SignIn";
 import { Icon, Mark, type IconName } from "./icons";
@@ -91,7 +92,7 @@ function Drawer({ here, may, close }: { here: string; may: readonly string[]; cl
 }
 
 export function Shell({ kept, children }: { kept: Wide; children: React.ReactNode }) {
-  const { home, calling, addFile, says, dismiss, signing, side, setWaiting } = useShop(), path = usePathname(), may = OPEN[home?.user.role ?? "owner"], shut = !may.includes(path), here = shut ? "/shop/records" : path, file = useRef<HTMLInputElement>(null), [over, setOver] = useState(false), pick = () => file.current!.click(), [menu, setMenu] = useState(false), hide = () => setMenu(false), judge = !!home && judges(home.user.role), who = home?.user.id;
+  const { home, calling, paper, settle, addFile, says, dismiss, signing, side, setWaiting } = useShop(), path = usePathname(), may = OPEN[home?.user.role ?? "owner"], shut = !may.includes(path), here = shut ? "/shop/records" : path, file = useRef<HTMLInputElement>(null), [over, setOver] = useState(false), pick = () => file.current!.click(), [menu, setMenu] = useState(false), hide = () => setMenu(false), judge = !!home && judges(home.user.role), who = home?.user.id;
   // While the edge is being pulled only the menu itself is written to. The rest of the page hears about it at the end.
   const [wide, setWide] = useState(kept), bar = useRef<HTMLElement>(null), pull = useRef(kept);
   const draw = (w: Wide) => { pull.current = w; bar.current!.style.setProperty("--menu", `${w.fold ? 64 : w.width}px`); bar.current!.toggleAttribute("data-fold", w.fold); }, size = (w: Wide) => { draw(w); setWide(w); document.cookie = `${MENU}=${wideText(w)}; path=/shop; max-age=31536000; samesite=lax`; }, flip = () => size({ ...wide, fold: !wide.fold }), flipped = useRef(flip);
@@ -114,6 +115,7 @@ export function Shell({ kept, children }: { kept: Wide; children: React.ReactNod
       {menu && <Drawer here={here} may={may} close={hide} />}
       <div className={cx("flex min-h-0 min-w-0 flex-1", !side && "flex-col")}><main key={path} className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">{shut ? <Records /> : children}</main>{here !== "/shop/connect" && here !== "/shop/ask" && here !== "/shop/records" && <Chat />}</div>
       {signing && <SignIn />}
+      {paper && <Payments paper={paper} settle={settle} />}
       {calling && <Call />}
       {over && <div className="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-[20px] border-2 border-dashed border-lit bg-sky/85 text-[24px] font-semibold text-go-2">Drop your sales file here</div>}
       <div aria-live="polite" className={cx("fixed left-1/2 z-50 w-[min(480px,calc(100vw-24px))] -translate-x-1/2", path === "/shop/ask" ? "bottom-24" : "bottom-6 max-sm:bottom-24")}>{says && <div key={says.id} className={cx("enter flex min-h-12 items-center gap-3 rounded-[12px] px-4 py-2.5 text-[15px] font-medium leading-[20px] text-white shadow-[0_12px_32px_rgb(11_23_56/.3)]", says.bad ? "bg-bad" : "bg-night")}>{!says.bad && <Icon name="check" size={18} className="shrink-0 text-[#8fb0ff]" />}<span className="flex-1">{says.text}</span>{says.undo && <button type="button" onClick={says.undo} className="font-semibold underline underline-offset-3">Undo</button>}<button type="button" aria-label="Dismiss" onClick={dismiss} className="opacity-70 hover:opacity-100"><Icon name="x" size={16} /></button></div>}</div>
