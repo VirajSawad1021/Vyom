@@ -20,7 +20,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const BAD = /cancel|return|refund|sent back|no.?show|wast|expir|spoil|void|fail|reject|damag|unpaid|missed|lost/i;
 const MAX_ROWS = 50_000;
 
-const number = (cell: string) => {
+export const number = (cell: string) => {
   // "500/-" is how prices are often written by hand in Nepal and India. It means exactly 500.
   const s = cell.replace(/\s*\/-(?=\)?$)/, "");
   // "12,50" could be a decimal comma, so it is not guessed at.
@@ -32,12 +32,12 @@ const number = (cell: string) => {
 const clock = (s: string) => { const m = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?/i); if (!m) return null; const h = (Number(m[1]) % (m[3] ? 12 : 24)) + (/pm/i.test(m[3] ?? "") ? 12 : 0); return TIMES[h < 5 || h >= 21 ? 3 : h < 12 ? 0 : h < 17 ? 1 : 2]; };
 const iso = (y: number, m: number, d: number) => { const t = new Date(Date.UTC(y < 100 ? 2000 + y : y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null; };
 const monthNo = (s: string) => { const n = s.toLowerCase(); return n === "sept" ? 9 : MONTHS.findIndex((m) => m.toLowerCase() === n || m.slice(0, 3).toLowerCase() === n) + 1; };
-/** Reads 2027-01-05, 5/1/2027 and 5 Jan 2027. When a file never shows whether the day or the month comes first, the day does. */
-function dates(cells: string[]) {
+/** Reads 2027-01-05, 5/1/2027, 5 Jan 2027 and Jan 5, 2027. When a file never shows whether the day or the month comes first, the day does. */
+export function dates(cells: string[]) {
   const parts = cells.map((c) => c.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b/)), monthFirst = !parts.some((p) => p && Number(p[1]) > 12) && parts.some((p) => p && Number(p[2]) > 12);
   return cells.map((c, i) => {
-    const a = c.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), b = parts[i], w = c.match(/^(\d{1,2})[\s/.-]*([a-z]{3,9})[\s/.,-]*(\d{4}|\d{2})\b/i), named = w ? monthNo(w[2]) : 0;
-    return a ? iso(+a[1], +a[2], +a[3]) : b ? iso(+b[3], monthFirst ? +b[1] : +b[2], monthFirst ? +b[2] : +b[1]) : named ? iso(+w![3], named, +w![1]) : null;
+    const a = c.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), b = parts[i], w = c.match(/^(\d{1,2})[\s/.-]*([a-z]{3,9})[\s/.,-]*(\d{4}|\d{2})\b/i), named = w ? monthNo(w[2]) : 0, x = c.match(/^([a-z]{3,9})[\s.]+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i), led = x ? monthNo(x[1]) : 0;
+    return a ? iso(+a[1], +a[2], +a[3]) : b ? iso(+b[3], monthFirst ? +b[1] : +b[2], monthFirst ? +b[2] : +b[1]) : named ? iso(+w![3], named, +w![1]) : led ? iso(+x![3], led, +x![2]) : null;
   });
 }
 const tidy = (s: string) => { const t = s.replace(/[_\s]+/g, " ").trim(); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
@@ -53,10 +53,15 @@ function trimmed(rows: string[][]) {
   return out;
 }
 
-export function readTable(text: string, name: string, about: Partial<Pick<Table, "what" | "currency" | "sample">> = {}): Table {
+/** The rows of a file, whatever separates its columns. */
+export function cellsOf(text: string): string[][] {
   // A till often puts its own name and the dates above the headings, so the first lines together show what separates the columns.
-  const first = text.split("\n", 12), most = (c: string) => Math.max(...first.map((l) => l.split(c).length)), sep = [",", ";", "\t"].sort((a, b) => most(b) - most(a))[0];
-  const [head, ...body] = trimmed(parseCsv(text, sep));
+  const first = text.split("\n", 12), most = (c: string) => Math.max(...first.map((l) => l.split(c).length));
+  return parseCsv(text, [",", ";", "\t"].sort((a, b) => most(b) - most(a))[0]);
+}
+
+export function readTable(text: string, name: string, about: Partial<Pick<Table, "what" | "currency" | "sample">> = {}): Table {
+  const [head, ...body] = trimmed(cellsOf(text));
   if (!head || head.length < 2) throw new Error("This doesn't look like a table. Save it as CSV with one heading for each column.");
   if (body.length < 2) throw new Error("This file has headings but not enough rows to compare.");
   if (body.length > MAX_ROWS) throw new Error(`This file has more than ${MAX_ROWS.toLocaleString("en-IN")} rows. Export a shorter period and try again.`);
