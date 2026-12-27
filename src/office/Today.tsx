@@ -15,6 +15,7 @@ import { Empty } from "./Insights";
 import { Ranks } from "./Ranks";
 import { Icon, type IconName } from "./icons";
 import { useShop } from "./store";
+import { Wallets } from "./Wallets";
 import { cx } from "./ui";
 
 const SIGN: Record<Todo["id"], IconName> = { short: "cash", late: "undo", due: "down", bill: "cash", approve: "check", order: "bag", arrive: "truck", missing: "pen", stale: "up", start: "cash", look: "search" };
@@ -79,6 +80,11 @@ export function Today() {
           {things ? <ul className="-mx-3 -mb-2">{list.map((x, i) => <li key={`${x.id} ${x.title}`} className="enter" style={{ animationDelay: `${i * 45}ms` }}><Row x={x} /></li>)}</ul> : <p className="pb-1 text-[15px] leading-[22px] text-dim">{full ? "No bill is due this week, nobody is late paying you, and there is nothing to approve or order." : "Bills, late payments, sales to approve and what to order show up here when there are any."}</p>}
         </section>
         {things <= 2 && top}
+        {owner && <section aria-labelledby="wallets" className={card}>
+          <h2 id="wallets" className="text-[18px] font-semibold leading-[26px] tracking-[-0.012em]">Paid by QR or wallet?</h2>
+          <p className="mb-4 mt-1 text-[15px] leading-[22px] text-dim">Open a statement to see those payments here.</p>
+          <Wallets />
+        </section>}
         </div>
         {t && m && view && <div className="grid min-w-0 gap-4">
           {sold && days >= 7 && <section aria-labelledby="days" className={card}>

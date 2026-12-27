@@ -27,7 +27,7 @@ export function Lead({ t, f, big, who, what, look }: { t: Table; f: Finding; big
   const rows: Row[] = f.kind === "thin" ? [{ name: `${who}: share of ${f.rest.name.toLowerCase()}`, value: f.rest.value, says: pct(f.rest.value) }, { name: `${who}: share of ${f.measure.name.toLowerCase()}`, value: f.here.value, says: pct(f.here.value) }]
     : f.kind === "biggest" ? [{ name: who, value: f.here.value / all, says: pct(f.here.value / all) }]
     : f.kind === "lost" ? [{ name: f.here.name, value: f.here.value, says: pct(f.here.value) }, { name: f.rest.name, value: f.rest.value, says: pct(f.rest.value) }]
-    : [f.here, f.rest].map((p) => ({ name: p.name, value: p.value / most, says: show(t, f.measure, p.value) }));
+    : (f.kind === "trend" ? [f.rest, f.here] : [f.here, f.rest]).map((p) => ({ name: p.name, value: p.value / most, says: show(t, f.measure, p.value) }));
   return (
     <div className="grid gap-x-12 gap-y-7 rounded-[20px] bg-sky/70 p-5 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] @min-[720px]:items-center md:p-7">
       <div>
