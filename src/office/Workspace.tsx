@@ -11,6 +11,7 @@ import { Icon } from "./icons";
 import { Face } from "./Orb";
 import { useShop } from "./store";
 import { cx } from "./ui";
+import { Languages } from "./voice";
 
 /** A few pictures to start from, before anything has been asked. */
 function starters(t: Table): { title: string; view: View }[] {
@@ -39,6 +40,7 @@ function Start({ t }: { t: Table }) {
         <h1 className="mt-5 max-w-[24ch] text-[clamp(28px,3.2vw,46px)] font-semibold leading-[1.08] tracking-[-0.024em]">What do you want to know about {t.name}?</h1>
         <div className="mt-7 w-full max-w-[720px] text-left"><Composer focus /></div>
         <div className="mt-5"><Chips list={useStarts()} middle /></div>
+        <Languages className="mt-5" />
       </section>
       {list.length > 0 && <section aria-labelledby="glance" className="mx-auto w-full max-w-[1320px]"><h2 id="glance" className="mb-3 px-1 text-[18px] font-semibold tracking-[-0.012em]">At a glance</h2><div className="grid gap-4 @min-[720px]:grid-cols-2 @min-[1080px]:grid-cols-3">{list.map((s) => <Card key={`${t.name} ${s.title} ${s.view.as}`} title={s.title} first={s.view.as} table={t} view={s.view} />)}</div></section>}
     </div>

@@ -10,7 +10,7 @@ const MOST = 60, LONG = 40;
 export const parse = (text: string | null): Talk[] => {
   try { const l = JSON.parse(text ?? "[]"); return Array.isArray(l) ? l.filter((c) => c && typeof c.id === "string" && typeof c.at === "number" && (c.sample || c.file) && Array.isArray(c.pins) && Array.isArray(c.turns) && c.turns.length && c.turns.every((t: Talk["turns"][number]) => typeof t?.id === "number" && typeof t.q === "string" && typeof t.got?.say === "string" && Array.isArray(t.got.steps) && Array.isArray(t.got.next))) : []; } catch { return []; }
 };
-const plain = ({ steps, say, view, next }: Answer): Answer => ({ steps, say, ...(view ? { view } : {}), next });
+const plain = ({ steps, say, view, next, nepali }: Answer): Answer => ({ steps, say, ...(nepali ? { nepali } : {}), ...(view ? { view } : {}), next });
 /** Puts a conversation at the top of the list. One that has not changed stays where it is. */
 export function put(list: Talk[], c: Talk): Talk[] {
   const next: Talk = { ...c, turns: c.turns.slice(-LONG).map((t) => ({ id: t.id, q: t.q, got: plain(t.got) })) }, was = list.find((x) => x.id === c.id);

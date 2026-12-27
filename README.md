@@ -11,6 +11,7 @@ An AI intelligence layer for small and medium businesses. It takes a sales file,
 - **Dimensions:** every sale is a dot, and the same dots move between a 3D space, a flow, a spiral of weeks, clusters and a skyline.
 - **Chat:** ask by typing or speaking, and name a chart if you want one ("as a donut", "race the dishes"). Every answer shows how it was worked out. Use the orb on any page, or open **Ask** for the chat on one side, its charts on the other, and your older chats.
 - **Talk:** a spoken conversation. It listens, answers aloud with the chart beside it, and listens again until you hang up.
+- **Nepali:** ask in Nepali, spoken or typed, and hear the answer in Nepali. The figures are taken out before translation and put back after, so no model can change one. If any go missing, the English answer is shown.
 - **Records:** keep sales in Vyom without a till: say or type "5 tea at 20, 2 momo at 150", or take a photo of a paper bill. Staff add them, the owner or a manager approves them, and every step stays in a history nobody can edit.
 - **Cash:** how much is safe to spend today, and what to restock with it.
 - **Connect AI:** Claude, or any AI that speaks MCP, can ask Vyom for the figures.
@@ -61,7 +62,7 @@ Both are optional, and each needs a key of your own in `.env.local`:
 
 | Key | What it adds | What is sent |
 |---|---|---|
-| `HF_TOKEN` | Reads bill photos, and puts a question in simpler words when the rules don't follow it | The photo, or the question with the column names. Never the rows of a file |
+| `HF_TOKEN` | Reads bill photos, puts a question in simpler words when the rules don't follow it, and translates Nepali | The photo, or the question with the column names, or the answer to translate without its figures. Never the rows of a file |
 | `ELEVENLABS_API_KEY` | Hears questions and reads answers aloud | The recording and the words of the answer |
 
 The figures never come from a language model. A person checks every line read from a photo, and Vyom checks the sums. Without the keys, those buttons say they are off, and the browser's own voice is used where there is one.

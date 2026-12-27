@@ -14,8 +14,10 @@ export function Grip({ label, value, min, max, to, done, nudge, reset, className
 }
 
 const told = new Set<() => void>(), here: Record<string, string> = {};
+/** What was chosen, for use outside a page. */
+export const kept = (key: string, usual: string) => { try { return here[key] ?? localStorage.getItem(key) ?? usual; } catch { return here[key] ?? usual; } };
 /** A small choice about the layout, remembered in this browser. */
 export function useKept(key: string, usual: string): [string, (v: string) => void] {
-  const v = useSyncExternalStore((f) => { told.add(f); return () => { told.delete(f); }; }, () => { try { return here[key] ?? localStorage.getItem(key) ?? usual; } catch { return here[key] ?? usual; } }, () => usual);
+  const v = useSyncExternalStore((f) => { told.add(f); return () => { told.delete(f); }; }, () => kept(key, usual), () => usual);
   return [v, (x) => { here[key] = x; try { localStorage.setItem(key, x); } catch {} told.forEach((f) => f()); }];
 }

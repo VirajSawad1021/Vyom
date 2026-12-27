@@ -17,7 +17,7 @@ const PARTS: [string, React.ReactNode[]][] = [
   ]],
   ["Voice, photos and questions", [
     "When you speak, the recording goes to ElevenLabs to be turned into words, and answers read aloud are sent there as text. Vyom doesn't keep recordings. If that service is off, your browser's own speech service may be used instead.",
-    "When you add a bill photo, it goes to an AI model through Hugging Face to be read. When Vyom can't follow a question by itself, the question and your column headings go there too, but not your sales.",
+    "When you add a bill photo, it goes to an AI model through Hugging Face to be read. When Vyom can't follow a question by itself, the question and your column headings go there too, but not your sales. If you use Nepali, your questions and Vyom's answers go there to be translated. The figures are taken out first, but names of products and people stay in.",
     "Your chats are kept in your own browser, not in your account.",
   ]],
   ["If you connect another AI", ["You can create a key that lets an AI app you choose ask Vyom about your business. That app then receives the answers, under its own privacy terms. You can turn the key off at any time."]],

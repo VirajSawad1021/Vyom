@@ -11,7 +11,7 @@ import { Icon } from "./icons";
 import { Face, Orb } from "./Orb";
 import { useShop, type Asked } from "./store";
 import { cx } from "./ui";
-import { Aloud, Mic } from "./voice";
+import { Aloud, Languages, Mic } from "./voice";
 
 const MONEY = ["What should I buy?", "What if the courier pays on Thursday?", "Who owes me money?"], OWN_MONEY = ["What can I spend today?", "What should I buy?", "Who owes me money?"];
 
@@ -41,7 +41,7 @@ function Turn({ a, last, split, wide, on, show }: { a: Asked; last: boolean; spl
           <Aloud text={got.say} />
           {v && split && <button type="button" aria-pressed={on} onClick={() => show?.(a.id)} className={cx("flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors max-lg:hidden", on ? "bg-sky text-go-2" : "bg-wash-2/70 hover:bg-sky")}><Icon name="chart" size={16} />{on ? "On show" : "Show its chart"}</button>}
           {v ? <button type="button" onClick={() => look(v)} className={cx(split && "lg:hidden", "flex min-h-8 items-center gap-1.5 font-semibold text-go hover:underline")}>See it on the dashboard<Icon name="arrow" size={16} /></button> : got.steps.length > 0 && path !== "/shop/cash" && <Link href="/shop/cash" className="flex min-h-8 w-fit items-center gap-1.5 font-semibold text-go hover:underline">See it on Cash<Icon name="arrow" size={16} /></Link>}
-          {got.steps.length > 0 && <details className="group text-[14px] leading-[20px]"><summary className="inline-flex min-h-8 list-none items-center gap-1 text-dim hover:text-ink [&::-webkit-details-marker]:hidden">How I got this<Icon name="fold" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="pt-3"><Steps steps={got.steps} done={got.steps.length} /><p className="mt-3 text-dim">{got.guessed ? "A language model on Hugging Face put your question in simpler words. It saw your column names, not your sales. The figures come from Vyom's written rules." : "Vyom follows written rules here, not a language model, so the same question always gets the same answer."}</p></div></details>}
+          {got.steps.length > 0 && <details className="group text-[14px] leading-[20px]"><summary className="inline-flex min-h-8 list-none items-center gap-1 text-dim hover:text-ink [&::-webkit-details-marker]:hidden">How I got this<Icon name="fold" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="pt-3"><Steps steps={got.steps} done={got.steps.length} /><p className="mt-3 text-dim">{got.nepali ? "A language model on Hugging Face translated your question and the answer. The figures were taken out first, and put back after. They come from Vyom's written rules." : got.guessed ? "A language model on Hugging Face put your question in simpler words. It saw your column names, not your sales. The figures come from Vyom's written rules." : "Vyom follows written rules here, not a language model, so the same question always gets the same answer."}</p></div></details>}
         </div>
         {v && table && <div className={cx("min-w-0 rounded-[18px] bg-white p-3.5 shadow-[0_0_0_1px_var(--color-line)]", split && "lg:hidden")}><Ways table={table} view={v} set={setAs} className="mb-3 w-fit bg-wash" /><Graph table={table} view={v} small={!wide} max={wide ? 8 : 5} /></div>}
       </div>}
@@ -67,7 +67,7 @@ export function Thread({ page, split, shown, show }: { page?: boolean; split?: b
   return (
     <div ref={feed} className={cx("relative min-h-0 flex-1 overflow-y-auto pb-3 pt-4 text-[15px] leading-[21px] [scrollbar-width:thin]", page ? "px-4 md:px-7" : "px-4.5")} aria-live="polite">
       <div className={cx(page && "mx-auto max-w-[760px]", !log.length && !small && "flex min-h-full flex-col justify-end")}>
-        {!log.length ? <><p className={cx("font-semibold tracking-[-0.016em]", small ? "text-[19px] leading-[25px]" : "text-[26px] leading-[32px]")}>{cash ? "Ask about your money" : data ? `Ask anything about ${data.name}` : "Add a sales file, then ask away"}</p>{start.length > 0 && <><p className="mb-3.5 mt-1 text-dim">Type it, say it, or start with one of these.</p><Chips list={small ? start.slice(0, 4) : start} /></>}</>
+        {!log.length ? <><p className={cx("font-semibold tracking-[-0.016em]", small ? "text-[19px] leading-[25px]" : "text-[26px] leading-[32px]")}>{cash ? "Ask about your money" : data ? `Ask anything about ${data.name}` : "Add a sales file, then ask away"}</p>{start.length > 0 && <><p className="mb-3.5 mt-1 text-dim">Type it, say it, or start with one of these.</p><Chips list={small ? start.slice(0, 4) : start} /></>}<Languages className="mt-5" /></>
           : <ul className="space-y-8">{log.map((a, i) => <Turn key={a.id} a={a} last={i === log.length - 1} split={split} wide={page} on={shown === a.id} show={show} />)}</ul>}
         {last && over && last.got.next.length > 0 && <div className="enter mt-5"><Chips list={last.got.next.slice(0, small ? 2 : 3)} /></div>}
       </div>

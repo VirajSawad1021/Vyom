@@ -42,6 +42,7 @@ const PLAIN = new Set("how much many what was is were are did do does i we my ou
 
 /** Turns a question about any table into an answer, for the days it names. Null means it did not understand. */
 export function askData(t: Table, q: string, today = new Date().toLocaleDateString("en-CA")): Answer | null {
+  q = q.replace(/\bdays? of (the )?week\b/gi, "weekday").replace(/\btimes? of (the )?day\b/gi, "time");
   const whole = range(t), ahead = /\b(next|tomorrow|forecast|predict\w*|upcoming|expect|chang(e|es|ed))\b/i.test(q), w = whole && !ahead ? named(q, whole, today) : null;
   if (!w || !whole) return answerFor(t, q);
   const rest = words(w.rest), simple = rest.every((x) => PLAIN.has(x) || PLAIN.has(stem(x))), next = questions(t).slice(0, 3), read: Step = { doing: "Read the columns", tool: "describe_data", found: `${t.rows.length.toLocaleString("en-IN")} ${t.what}, ${days(whole)}.` };
@@ -88,12 +89,12 @@ function answerFor(t: Table, q: string): Answer | null {
 
   // A slow day is a quiet one. Slow service is a long wait.
   const quiet = has("slow", "slowest", "quiet") && has("day", "weekday", "weekend") && !has("wait", "waiting", "serve", "service", "minute", "delivery", "kitchen");
-  const least = quiet || has("least", "lowest", "worst", "fewest", "quietest", "smallest");
+  const least = quiet || has("least", "lowest", "worst", "fewest", "quietest", "smallest") || free.includes("low");
   const told = (...k: RegExp[]) => all.find((m) => k.some((x) => x.test(m.name)));
   let m: Measure | undefined;
   if (bad && (has("cancel", "canceled", "cancelled", "cancellation", "return", "returned", "lose", "losing", "lost", "miss", "missed", "refund", "waste", "back") || /no.?shows?\b/i.test(q) || bad.values!.some((v) => words(v).some((x) => x.length > 3 && s.includes(stem(x)))))) m = bad;
   else if (has("average", "typical", "each")) m = all.find((x) => x.how === "average" && words(x.column!).some((y) => s.includes(stem(y)))) ?? all.find((x) => x.how === "average");
-  else if (quiet || has("many", "number", "busiest", "quietest", "popular", "often", "count", "busy")) m = all.find((x) => x.how === "count");
+  else if (quiet || has("many", "number", "busiest", "quietest", "popular", "often", "count", "busy") || (has("most", "least", "fewest") && w.includes(t.what))) m = all.find((x) => x.how === "count");
   else if (has("profit", "earn", "earning", "margin", "profitable")) m = told(/^profit|^earn|^margin/i);
   else if (has("slow", "slowest", "wait", "waiting", "long")) m = told(/minute|hour|time/i);
   // Split by its own column, everything marked is 100%.

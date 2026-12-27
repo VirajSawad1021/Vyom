@@ -16,9 +16,11 @@ import { SHOPS, shopTable, type ShopId } from "@/lib/shops";
 import { blankStore } from "@/lib/tools";
 import type { FileInfo, Home } from "@/lib/home";
 import { RECORDS } from "@/lib/records";
+import { nepali } from "@/lib/nepali";
 import { readStatement, type Statement } from "@/lib/statement";
-import { hush, speak } from "./voice";
+import { hush, speak, tongue } from "./voice";
 
+const SORRY = "माफ गर्नुहोस्, मैले यो प्रश्न बुझिनँ। अर्को तरिकाले सोध्नुहोस्, जस्तै: हिजो कति बिक्री भयो?", BUTTON = "यो काम म नेपालीमा भनेर गर्न सक्दिनँ। पानामा भएको बटन थिच्नुहोस्।";
 const PLAIN: Scenario = { payoutOn: null, cancelled: {} };
 export type Paper = { name: string; csv: string; read: Statement };
 type Say = { id: number; text: string; undo?: () => void; bad?: boolean };
@@ -233,31 +235,38 @@ export function Provider({ start, today, children }: { start: Home | null; today
   const ask = async (q: string, aloud?: boolean) => {
     const answer = () => reply(store, scenario, data, q, mine ? (own ? "own" : null) : plan), n = ++turn.current, pace = calm() ? 0 : 1, at = (done: number) => setLog((l) => l.map((x) => (x.id === n ? { ...x, done } : x)));
     let got = answer();
+    const ne = tongue() === "ne" || nepali(q), foreign = nepali(q);
+    if (foreign && data) got = { steps: [], say: SORRY, next: got.next, lost: true };
     dismiss(); hush();
     if (!log.length) setTalk(`${Date.now().toString(36)}${n}`);
     setLog((l) => [...l.filter((x) => x.done > x.got.steps.length), { id: n, q, got, done: 0, table: data }]);
     setChat(true);
     // A forecast may be waiting for the trained model. Answer once, with whichever won, and never keep someone waiting long.
-    if (await Promise.race([learn(), wait(3000).then(() => false)])) { got = answer(); setLog((l) => l.map((x) => (x.id === n ? { ...x, got } : x))); }
+    if (await Promise.race([learn(), wait(3000).then(() => false)]) && !foreign) { got = answer(); setLog((l) => l.map((x) => (x.id === n ? { ...x, got } : x))); }
     if (n !== turn.current) return;
     // The written rules did not follow it. A language model may put it in words they know; the figures still come from the rules.
     if (got.lost && data) {
       const known = groupsOf(data), before = log.at(-1)?.q;
       setLog((l) => l.map((x) => (x.id === n ? { ...x, got: { ...got, steps: [{ doing: "Work out what you mean", tool: null, found: "" }] } } : x)));
-      const said = await call<{ q: string | null }>("POST", "understand", { q: q.slice(0, 200), ...(before ? { before: before.slice(0, 200) } : {}), what: data.what, columns: known.map((c) => c.name.slice(0, 80)).slice(0, 40), measures: measures(data).map((m) => m.name.slice(0, 80)).slice(0, 40) }).then((x) => x.q, () => null);
+      const said = await call<{ q?: string | null; text?: string | null }>("POST", ne ? "nepali" : "understand", { q: q.slice(0, 200), ...(before ? { before: before.slice(0, 200) } : {}), what: data.what, columns: known.map((c) => c.name.slice(0, 80)).slice(0, 40), measures: measures(data).map((m) => m.name.slice(0, 80)).slice(0, 40) }).then((x) => x.q ?? x.text ?? null, () => null);
       if (n !== turn.current) return;
       const second = said ? reply(store, scenario, data, said, mine ? (own ? "own" : null) : plan) : null;
       // Something it only understood may look, but never act.
       if (second && !second.lost && !second.act) got = { ...second, steps: [{ doing: "Work out what you mean", tool: null, found: `I read it as: ${said}` }, ...second.steps], guessed: true };
+      else if (ne) got = { ...got, say: second?.act ? BUTTON : SORRY };
       setLog((l) => l.map((x) => (x.id === n ? { ...x, got } : x)));
     }
+    // Translated while the steps are shown. If a figure went missing on the way, the English answer stays.
+    const put = ne && !nepali(got.say) ? call<{ text: string | null }>("POST", "nepali", { say: got.say }).then((x) => x.text, () => null) : null;
     for (let i = 0; i < got.steps.length; i++) {
       await wait(pace * 480);
       if (n !== turn.current) return;
       at(i + 1);
     }
     await wait(pace * 200);
+    const text = await put;
     if (n !== turn.current) return;
+    if (text) { got = { ...got, say: text, nepali: true, steps: [...got.steps, { doing: "Say it in Nepali", tool: null, found: `In English: ${got.say}` }] }; setLog((l) => l.map((x) => (x.id === n ? { ...x, got } : x))); }
     const a = got.act, c = got.tested;
     if (a?.kind === "receive") receive(a.payout);
     if (a?.kind === "order") order();

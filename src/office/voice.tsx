@@ -1,13 +1,20 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import { nepali } from "@/lib/nepali";
 import { spoken } from "@/lib/spoken";
+import { kept, useKept } from "./Grip";
 import { Icon } from "./icons";
 import { cx } from "./ui";
 
 type Heard = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
 type Ear = { lang: string; interimResults: boolean; start: () => void; stop: () => void; onresult: (e: Heard) => void; onerror: (e: { error: string }) => void; onend: () => void };
 const ear = () => { const w = window as unknown as Record<string, (new () => Ear) | undefined>; return w.SpeechRecognition ?? w.webkitSpeechRecognition; };
+
+/** The language someone speaks to Vyom in, and is answered in. */
+export type Tongue = "en" | "ne";
+export const tongue = (): Tongue => (kept("vyom-language", "en") === "ne" ? "ne" : "en");
+export const useTongue = () => useKept("vyom-language", "en") as [Tongue, (t: Tongue) => void];
 
 // What the voice is doing, so the orb can show it.
 type Voice = "" | "listening" | "talking";
@@ -52,7 +59,7 @@ async function record(stop: AbortSignal): Promise<Blob | null> {
 
 const heardBy = (stop: AbortSignal, words?: (t: string) => void) => new Promise<string | null>((ok, no) => {
   const r = new (ear()!)(); let text = "";
-  r.lang = "en-IN"; r.interimResults = true;
+  r.lang = tongue() === "ne" ? "ne-NP" : "en-IN"; r.interimResults = true;
   r.onresult = (e) => { text = Array.from(e.results, (x) => x[0].transcript).join(" ").trim(); words?.(text); };
   r.onerror = (e) => { if (e.error !== "aborted" && e.error !== "no-speech") no(new Error(e.error === "not-allowed" || e.error === "service-not-allowed" ? BLOCKED : FAILED)); };
   r.onend = () => ok(text || null);
@@ -67,7 +74,7 @@ export async function listen({ stop, words, reading }: { stop: AbortSignal; word
     const sound = await record(stop);
     if (!sound || stop.reason === "gone") return null;
     now(""); reading?.();
-    const r = await fetch("/api/hear", { method: "POST", headers: { "content-type": sound.type }, body: sound });
+    const r = await fetch(`/api/hear?lang=${tongue()}`, { method: "POST", headers: { "content-type": sound.type }, body: sound });
     if (r.status === 503) off = true;
     if (!r.ok) throw new Error(off && ear() ? "Listening didn't work this time. Try once more, or type." : FAILED);
     return ((await r.json()) as { text: string }).text || null;
@@ -123,7 +130,7 @@ export function speak(text: string): Promise<void> {
       if (mine !== said) return;
       playing = null;
       if (!("speechSynthesis" in window)) return quiet();
-      speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(spoken(text)), { lang: "en-IN", onend: quiet, onerror: quiet }));
+      speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(spoken(text)), { lang: nepali(text) ? "ne-NP" : "en-IN", onend: quiet, onerror: quiet }));
     }
   })();
   return over;
@@ -132,4 +139,9 @@ export function speak(text: string): Promise<void> {
 export function Aloud({ text }: { text: string }) {
   const [mine, setMine] = useState(0), v = useVoice(), on = v === "talking" && mine === said;
   return <button type="button" aria-pressed={on} onClick={() => { if (on) return hush(); void speak(text); setMine(said); }} title="The answer's words are sent to ElevenLabs, which reads them" className="inline-flex min-h-8 items-center gap-1.5 text-[14px] font-semibold text-dim hover:text-ink"><Icon name={on ? "x" : "sound"} size={16} />{on ? "Stop" : "Read aloud"}</button>;
+}
+/** English or Nepali. */
+export function Languages({ dark, className }: { dark?: boolean; className?: string }) {
+  const [now, set] = useTongue();
+  return <div role="group" aria-label="Language to talk in" className={cx("flex w-fit rounded-full p-1", dark ? "bg-white/12" : "bg-ink/6", className)}>{([["en", "English"], ["ne", "नेपाली"]] as const).map(([k, name]) => <button key={k} type="button" lang={k} aria-pressed={now === k} onClick={() => set(k)} className={cx("h-9 rounded-full px-4 text-[14px] font-semibold transition-colors", now === k ? (dark ? "bg-white text-ink" : "bg-white text-ink shadow-[0_1px_3px_rgb(11_23_56/.16)]") : dark ? "text-white/80 hover:text-white" : "text-dim hover:text-ink")}>{name}</button>)}</div>;
 }
