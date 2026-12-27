@@ -12,6 +12,7 @@ import { fits } from "@/lib/charts";
 import { lead as leadOf } from "@/lib/today";
 import { Daily } from "./Daily";
 import { Card, Graph, Ways } from "./Graphs";
+import { Lead } from "./Lead";
 import { Ranks } from "./Ranks";
 import { Icon } from "./icons";
 import { useShop } from "./store";
@@ -114,7 +115,8 @@ function Board({ t }: { t: Table }) {
 
       <section className="mt-12">
         <Title note={found.length ? `In all ${t.rows.length.toLocaleString("en-IN")} ${t.what}. These go together in the data, which doesn’t prove a cause.` : undefined}>What stands out</Title>
-        {found.length ? <ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">{found.slice(0, 4).map((f) => { const [who, what] = about(t, f); return <li key={f.said}><button type="button" title={f.said} onClick={() => look(f.view)} className="group flex h-full w-full flex-col rounded-[18px] bg-sky/70 p-4.5 text-left transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-sky"><span className="num text-[32px] font-semibold leading-[36px] tracking-[-0.024em] text-go">{figure(t, f)}</span><b className="mt-2 text-[16px] font-semibold leading-[21px]">{who}</b><span className="mt-0.5 text-[14px] leading-[20px] text-dim">{what}</span></button></li>; })}</ul>
+        {found.length ? <div className="grid gap-3"><Lead t={t} f={found[0]} big={figure(t, found[0])} who={about(t, found[0])[0]} what={about(t, found[0])[1]} look={() => look(found[0].view)} />
+          {found.length > 1 && <ul className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">{found.slice(1, 4).map((f) => { const [who, what] = about(t, f); return <li key={f.said}><button type="button" title={f.said} onClick={() => look(f.view)} className="group flex h-full w-full flex-col rounded-[18px] bg-sky/70 p-4.5 text-left transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-sky"><span className="num text-[32px] font-semibold leading-[36px] tracking-[-0.024em] text-go">{figure(t, f)}</span><b className="mt-2 text-[16px] font-semibold leading-[21px]">{who}</b><span className="mt-0.5 text-[14px] leading-[20px] text-dim">{what}</span></button></li>; })}</ul>}</div>
           : <p className="text-[15px] leading-[22px] text-dim">Nothing is far enough from the rest to be sure it isn&rsquo;t chance. The pictures below are still yours to explore.</p>}
       </section>
 
