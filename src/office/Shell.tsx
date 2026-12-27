@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { SHOPS } from "@/lib/shops";
 import { BACKEND } from "@/lib/edition";
 import type { FileInfo } from "@/lib/home";
@@ -27,14 +27,18 @@ const OPEN: Record<Role, readonly string[]> = { owner: PLACES.map(([to]) => to),
 
 /** A button with a small panel under it. Escape, or a press anywhere else, closes it. */
 function Menu({ label, face, right, up, children }: { label: string; face: React.ReactNode; right?: boolean; /** Opens upwards beside the menu on a wide screen. */ up?: boolean; children: (close: () => void) => React.ReactNode }) {
-  const [on, setOn] = useState(false), ref = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false), ref = useRef<HTMLDivElement>(null), id = useId();
+  // Closing from inside the panel leaves the press on the button that opened it, so the keyboard has somewhere to carry on from.
+  const shut = useCallback(() => { setOn(false); document.getElementById(id)?.focus(); }, [id]);
   useEffect(() => {
     if (!on) return;
-    const away = (e: PointerEvent) => { if (!ref.current!.contains(e.target as Node)) setOn(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOn(false); ref.current!.querySelector("button")!.focus(); } };
-    addEventListener("pointerdown", away); addEventListener("keydown", key);
-    return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", key); };
-  }, [on]);
-  return <div ref={ref} className="relative min-w-0"><button type="button" aria-label={label} aria-expanded={on} onClick={() => setOn(!on)} className="flex w-full max-w-full items-center">{face}</button>{on && <div className={cx("enter absolute z-50 w-[min(320px,calc(100vw-32px))] rounded-[14px] bg-white p-2 shadow-[0_0_0_1px_rgb(11_23_56/.07),0_24px_60px_-12px_rgb(11_23_56/.35)]", right ? "right-0" : "left-0 max-sm:-left-16", up ? "max-lg:top-[calc(100%+8px)] lg:bottom-[calc(100%+8px)] lg:left-0 lg:right-auto" : "top-[calc(100%+8px)]")}>{children(() => setOn(false))}</div>}</div>;
+    const box = ref.current!, away = (e: PointerEvent) => { if (!box.contains(e.target as Node)) setOn(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape") shut(); },
+      // Tab past the last item and the panel would be left open over the page.
+      left = (e: FocusEvent) => { if (e.relatedTarget && !box.contains(e.relatedTarget as Node)) setOn(false); };
+    addEventListener("pointerdown", away); addEventListener("keydown", key); box.addEventListener("focusout", left);
+    return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", key); box.removeEventListener("focusout", left); };
+  }, [on, shut]);
+  return <div ref={ref} className="relative min-w-0"><button id={id} type="button" aria-label={label} aria-expanded={on} onClick={() => setOn(!on)} className="flex w-full max-w-full items-center">{face}</button>{on && <div className={cx("enter absolute z-50 w-[min(320px,calc(100vw-32px))] rounded-[14px] bg-white p-2 shadow-[0_0_0_1px_rgb(11_23_56/.07),0_24px_60px_-12px_rgb(11_23_56/.35)]", right ? "right-0" : "left-0 max-sm:-left-16", up ? "max-lg:top-[calc(100%+8px)] lg:bottom-[calc(100%+8px)] lg:left-0 lg:right-auto" : "top-[calc(100%+8px)]")}>{children(shut)}</div>}</div>;
 }
 const Row = ({ icon, on, children, ...rest }: { icon?: IconName; on?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" className={cx("flex min-h-11 w-full items-center gap-3 rounded-[9px] px-3 text-left text-[15px] font-medium hover:bg-wash", on && "bg-sky/70 hover:bg-sky")} {...rest}>{icon && <Icon name={icon} size={18} className="shrink-0 text-dim" />}<span className="min-w-0 flex-1 truncate">{children}</span>{on && <Icon name="check" size={17} className="shrink-0 text-go" />}</button>;
 
@@ -93,6 +97,9 @@ function Drawer({ here, may, close }: { here: string; may: readonly string[]; cl
 
 export function Shell({ kept, children }: { kept: Wide; children: React.ReactNode }) {
   const { home, calling, paper, settle, addFile, says, dismiss, signing, side, setWaiting } = useShop(), path = usePathname(), may = OPEN[home?.user.role ?? "owner"], shut = !may.includes(path), here = shut ? "/shop/records" : path, file = useRef<HTMLInputElement>(null), [over, setOver] = useState(false), pick = () => file.current!.click(), [menu, setMenu] = useState(false), hide = () => setMenu(false), judge = !!home && judges(home.user.role), who = home?.user.id;
+  // The phone menu is a dialog: when it goes, so does the focus it took, so that focus goes back on the button that opened it.
+  const menuBtn = useRef<HTMLButtonElement>(null), opened = useRef(false);
+  useEffect(() => { if (menu) opened.current = true; else if (opened.current) { opened.current = false; menuBtn.current?.focus(); } }, [menu]);
   // While the edge is being pulled only the menu itself is written to. The rest of the page hears about it at the end.
   const [wide, setWide] = useState(kept), bar = useRef<HTMLElement>(null), pull = useRef(kept);
   const draw = (w: Wide) => { pull.current = w; bar.current!.style.setProperty("--menu", `${w.fold ? 64 : w.width}px`); bar.current!.toggleAttribute("data-fold", w.fold); }, size = (w: Wide) => { draw(w); setWide(w); document.cookie = `${MENU}=${wideText(w)}; path=/shop; max-age=31536000; samesite=lax`; }, flip = () => size({ ...wide, fold: !wide.fold }), flipped = useRef(flip);
@@ -104,7 +111,7 @@ export function Shell({ kept, children }: { kept: Wide; children: React.ReactNod
     <div className="office sky-top flex h-dvh flex-col overflow-hidden text-ink lg:flex-row" onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); void addFile(e.dataTransfer.files[0]); }}>
       <input ref={file} id="sales-file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv" className="sr-only" tabIndex={-1} aria-label="Your sales file" onChange={(e) => { void addFile(e.target.files?.[0]); e.target.value = ""; }} />
       <header ref={bar} data-fold={wide.fold ? "" : undefined} style={{ "--menu": `${wide.fold ? 64 : wide.width}px` } as React.CSSProperties} className="menu-bar group/menu relative z-40 flex h-15 shrink-0 items-center gap-1 px-3 lg:h-full lg:w-(--menu) lg:flex-col lg:items-stretch lg:gap-0 lg:border-r lg:border-ink/8 lg:bg-white/55 lg:px-3 lg:pb-3 lg:pt-4">
-        <button type="button" aria-label={`Menu. You are on ${PLACES.find(([to]) => to === here)?.[1]}`} aria-haspopup="dialog" onClick={() => setMenu(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-ink/6 lg:hidden"><Icon name="menu" size={22} /></button>
+        <button ref={menuBtn} type="button" aria-label={`Menu. You are on ${PLACES.find(([to]) => to === here)?.[1]}`} aria-haspopup="dialog" onClick={() => setMenu(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-ink/6 lg:hidden"><Icon name="menu" size={22} /></button>
         <div className="mb-3 hidden items-center justify-between lg:flex lg:group-data-fold/menu:flex-col lg:group-data-fold/menu:gap-2"><Link href="/" aria-label="Vyom home page" className="flex w-fit items-center gap-2 px-3 text-[20px] font-semibold tracking-[-0.018em] lg:group-data-fold/menu:px-0"><Mark size={25} /><span className="lg:group-data-fold/menu:hidden">Vyom</span></Link>
           <button type="button" onClick={flip} aria-expanded={!wide.fold} aria-label={wide.fold ? "Open the menu" : "Fold the menu"} title={`${wide.fold ? "Open the menu" : "Fold the menu"} (Ctrl B)`} className="grid h-10 w-10 place-items-center rounded-[10px] text-dim hover:bg-ink/6 hover:text-ink"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinejoin="round" aria-hidden><rect x="2.500" y="3.500" width="15" height="13" rx="2.500" /><path d="M7.500 3.500v13" /></svg></button></div>
         <div className="min-w-0 lg:mb-4"><Switcher pick={pick} /></div>
